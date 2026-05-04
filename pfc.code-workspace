@@ -1,0 +1,35 @@
+{
+    "folders": [
+        {
+            "name": "api",
+            "path": "Backend"
+        },
+        {
+            "name": "web",
+            "path": "Frontend"
+        },
+        {
+            "name": "agent",
+            "path": "Model"
+        },
+        {
+            "name": "root",
+            "path": "."
+        }
+    ],
+"settings": {
+        "files.exclude": {
+            "**/node_modules": true,
+            "**/dist": true,
+            "**/__pycache__": true,
+            "**/.venv": true,
+            "Backend": true,
+            "Model": true,
+            "Frontend": true
+        },
+        "python.analysis.extraPaths": [
+            "./Model",
+            "../Model"
+        ]
+    }
+}

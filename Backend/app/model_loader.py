@@ -1,0 +1,20 @@
+import os
+import torch
+
+# Importación local, nativa y sin trucos. ¡Python lo encontrará siempre!
+from app.model import SiameseResNet 
+
+# Calcular la ruta absoluta a la carpeta 'weights' dentro de 'app'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "weights", "siamese_resnet.pth")
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+if not os.path.exists(MODEL_PATH):
+    print(f"❌ ERROR: Pon el archivo .pth en esta ruta exacta: {MODEL_PATH}")
+    model = None
+else:
+    model = SiameseResNet(pretrained=False, freeze_layers=True).to(device)
+    model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
+    model.eval()
+    print("✅ Modelo cargado exitosamente")
