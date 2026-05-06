@@ -10,7 +10,7 @@ import os
 
 # Importaciones de tus otros módulos
 from .dataset import SiameseDataset
-from .loss import ContrastiveLoss
+from .loss import ContrastiveLoss, OHEMContrastiveLoss
 from .model import SiameseResNet
 from .visualization import plot_roc_eer
 
@@ -47,38 +47,22 @@ def train_and_eval_resnet(train_csv, test_csv, device="cpu", epochs=20, batch_si
 
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
-
+    
     # 3. Inicialización de Modelo, Pérdida y Optimizado
-    model = SiameseResNet(pretrained=True, freeze_layers=False).to(device)
-    model = SiameseResNet(pretrained=True, freeze_layers=False).to(device)
-    for param in model.parameters():
-        param.requires_grad = False
+    
+    # 1. Instanciamos el modelo con freeze_layers=True. 
+    # Tu clase SiameseResNet ya se encarga de congelar el backbone internamente.
+    model = SiameseResNet(pretrained=True, freeze_layers=True).to(device)
+    
+    # ELIMINAMOS TODOS LOS BUCLES FOR QUE DESCONGELABAN EL BACKBONE.6 Y .7
 
-    # 3. Descongelamos SOLO los bloques finales (layer3 y layer4) y la capa final de clasificación
-    # Nota: Asumo que dentro de tu SiameseResNet, el modelo base de PyTorch se llama algo como 'resnet' o 'backbone'.
-    # Si al imprimir tu modelo los nombres cambian, adaptaremos esta parte.
-    """for name, param in model.named_parameters():
-        if "layer3" in name or "layer4" in name or "fc" in name:
-            param.requires_grad = True
-            print(f"Descongelando capa para aprendizaje: {name}") """
+    # 2. Pérdida con Hard Negative Mining (OHEM)
+    criterion = OHEMContrastiveLoss(margin=0.5, ohem_ratio=0.5)    
 
-    # 3. Descongelamos los bloques convolucionales profundos y la capa final
-    for name, param in model.named_parameters():
-        # Ahora sí apuntamos a los nombres internos correctos
-        if "backbone.6" in name or "backbone.7" in name or "fc" in name:
-            param.requires_grad = True
-            print(f"Descongelando capa: {name}")  
-        
-    criterion = ContrastiveLoss(margin=0.5)
-    # criterion = ContrastiveLoss(margin=1.0) 
-    # Reduce el lr a 1e-5. 
-    # El weight_decay (regularización L2) ayuda a evitar que el modelo memorice
-    #optimizer = torch.optim.Adam(model.parameters(), lr=1e-5, weight_decay=1e-4)
-    # optimizer = torch.optim.Adam(model.parameters(), lr=1e-4, weight_decay=1e-4)
-    # Mantenemos el learning rate bajo (1e-5) porque estamos afinando pesos ya aprendidos.
-    # El comando filter() se asegura de pasar solo las capas descongeladas.
+    # 3. Optimizador (Solo le pasamos los parámetros que requieren gradiente, es decir, tu capa fc)
     optimizer = torch.optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-5, weight_decay=1e-4)
-    # Define el scheduler
+    
+    # 4. Define el scheduler
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=2)
 
     print(f"Entrenando en: {device}")

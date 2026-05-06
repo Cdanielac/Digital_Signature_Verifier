@@ -5,7 +5,7 @@ import torch.nn as nn
 from torchvision.models import resnet18, ResNet18_Weights
 
 class SiameseResNet(nn.Module):
-    def __init__(self, embedding_dim=128, pretrained=True, freeze_layers=False):
+    def __init__(self, embedding_dim=128, pretrained=True, freeze_layers=True):
         super(SiameseResNet, self).__init__()
 
         weights = ResNet18_Weights.DEFAULT if pretrained else None
