@@ -4,8 +4,8 @@ from PIL import Image
 import pandas as pd
 
 class SiameseDataset(Dataset):
-    def __init__(self, csv_file, transform=None):
-        self.pairs = pd.read_csv(csv_file)
+    def __init__(self, source, transform=None):
+        self.pairs = pd.read_csv(source) if isinstance(source, str) else source.reset_index(drop=True)
         self.transform = transform
 
     def __len__(self):
