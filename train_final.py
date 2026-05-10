@@ -1,0 +1,132 @@
+"""Entrena el modelo FINAL de producción con TODAS las 25 personas.
+
+Diferencia respecto a main.py (5-fold CV):
+- main.py corre 5-fold CV → produce métricas validables (AUC 0.847 ± 0.018, Exp6).
+- train_final.py entrena UN solo modelo con el dataset completo → produce el .pth de producción.
+
+Práctica estándar post-CV: el CV valida la metodología, el modelo final se entrena con
+el 100% de los datos para máxima capacidad de generalización en producción.
+
+Hiperparámetros: idénticos a Exp6 (Tier 1 anti-overfit).
+Epochs fijos: 7 (mediana del epoch del pico en Exp6: folds picaron en 3, 3, 4, 5, 6).
+Threshold de producción: media de los EER thresholds del CV de Exp6 = -0.6640
+  → en distancia: 0.6640
+  → en similitud (1 - dist/2): 0.668
+"""
+
+import os
+import random
+import time
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+import torchvision.transforms as T
+from torch.utils.data import DataLoader
+
+from Model.src.dataset import SiameseDataset
+from Model.src.generar_pares import generar_pares
+from Model.src.loss import ContrastiveLoss
+from Model.src.model import SiameseResNet
+
+
+FIRMAS_BASE = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
+EPOCHS = 7
+BATCH_SIZE = 16
+OUTPUT_PATH = "Model/models/siamese_resnet_final.pth"
+
+# Threshold de producción derivado del 5-fold CV (Exp6, ver EXPERIMENTS.md):
+EER_THRESHOLDS_CV = [-0.6390, -0.5890, -0.6781, -0.6761, -0.7376]
+THRESHOLD_DIST = -float(np.mean(EER_THRESHOLDS_CV))  # = 0.6640
+THRESHOLD_SIMILITUD = 1.0 - THRESHOLD_DIST / 2.0      # = 0.668
+
+
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def main():
+    set_seed(42)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    personas = sorted([
+        p for p in os.listdir(FIRMAS_BASE)
+        if os.path.isdir(os.path.join(FIRMAS_BASE, p)) and p.startswith("persona")
+    ])
+    print(f"Entrenando modelo FINAL con {len(personas)} personas (TODO el dataset)")
+
+    import pandas as pd
+    pares = generar_pares(personas, FIRMAS_BASE, modo="train")
+    df_train = pd.DataFrame(pares, columns=["img1", "img2", "label"])
+    print(f"Pares de entrenamiento: {len(df_train)}")
+
+    train_transform = T.Compose([
+        T.Resize((224, 224)),
+        T.RandomApply([T.RandomRotation(12)], p=0.7),
+        T.RandomApply([T.RandomAffine(0, translate=(0.15, 0.15))], p=0.5),
+        T.RandomApply([T.ColorJitter(brightness=0.4, contrast=0.4)], p=0.4),
+        T.RandomApply([T.GaussianBlur(kernel_size=3)], p=0.3),
+        T.ToTensor(),
+        T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        T.RandomErasing(p=0.2),
+    ])
+
+    train_dataset = SiameseDataset(df_train, transform=train_transform)
+    train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
+
+    model = SiameseResNet(pretrained=True, freeze_layers=True).to(device)
+    criterion = ContrastiveLoss(margin=1.0)
+
+    backbone_params = [p for n, p in model.named_parameters() if p.requires_grad and "backbone" in n]
+    fc_params = [p for n, p in model.named_parameters() if p.requires_grad and "fc" in n]
+    optimizer = torch.optim.Adam(
+        [
+            {"params": backbone_params, "lr": 5e-6},
+            {"params": fc_params, "lr": 1e-5},
+        ],
+        weight_decay=5e-4,
+    )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS, eta_min=1e-7)
+
+    print(f"\n{'='*60}")
+    print(f"ENTRENAMIENTO FINAL | Dispositivo: {device}")
+    print(f"Epochs: {EPOCHS} | Batch size: {BATCH_SIZE}")
+    print(f"Trainable params: {sum(p.numel() for p in model.parameters() if p.requires_grad):,}")
+    print(f"{'='*60}\n")
+
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+
+    for epoch in range(EPOCHS):
+        start_time = time.time()
+        model.train()
+        total_loss = 0.0
+
+        for x1, x2, label in train_loader:
+            x1, x2, label = x1.to(device), x2.to(device), label.to(device)
+            e1, e2 = model(x1, x2)
+            loss = criterion(e1, e2, label)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            total_loss += loss.item()
+
+        avg_loss = total_loss / len(train_loader)
+        scheduler.step()
+        lr_bb = optimizer.param_groups[0]["lr"]
+        lr_fc = optimizer.param_groups[1]["lr"]
+        print(f"Epoch [{epoch+1}/{EPOCHS}] - Loss: {avg_loss:.4f} - LR(bb/fc): {lr_bb:.2e}/{lr_fc:.2e} - Tiempo: {time.time()-start_time:.2f}s")
+
+    torch.save(model.state_dict(), OUTPUT_PATH)
+    print(f"\nModelo guardado en: {OUTPUT_PATH}")
+    print(f"\nThreshold de producción (calibrado vía 5-fold CV de Exp6):")
+    print(f"  - distancia (corte): {THRESHOLD_DIST:.4f}")
+    print(f"  - similitud (1 - dist/2): {THRESHOLD_SIMILITUD:.4f}")
+    print(f"\nProxima paso: copiar a Backend/app/weights/siamese_resnet.pth")
+
+
+if __name__ == "__main__":
+    main()
