@@ -279,3 +279,8 @@ experiments/
 *.pdf
 *.docx
 *.pptx
+
+# ==================================
+# Artefactos de agentes / herramientas locales
+# ==================================
+.atl/
