@@ -10,7 +10,7 @@ router = APIRouter(prefix="/verification", tags=["verification"])
 async def verify(
     file1: UploadFile = File(...),
     file2: UploadFile = File(...),
-    threshold: float = 0.8,
+    threshold: float = 0.668,
     current_user: User = Depends(get_current_user)
 ):
     try:
@@ -26,6 +26,6 @@ async def verify(
             **result
         }
     except Exception as e:
-        print("❌ ERROR EN VERIFICACIÓN:")
+        print("ERROR EN VERIFICACION:")
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))

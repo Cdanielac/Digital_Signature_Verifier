@@ -5,10 +5,12 @@ from app.services.auth_service import create_user, login_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+
 @router.post("/register", response_model=UserResponse)
 async def register(user: UserCreate):
     new_user = await create_user(user)
     return UserResponse(id=str(new_user.id), email=new_user.email, role=new_user.role)
+
 
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest):

@@ -3,5 +3,11 @@ uvicorn
 beanie
 motor
 pydantic[email]
+pydantic-settings
+python-dotenv
+python-multipart
 python-jose[cryptography]
 passlib[bcrypt]
+torch
+torchvision
+Pillow
