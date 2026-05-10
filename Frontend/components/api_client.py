@@ -2,21 +2,30 @@ import requests
 
 API_URL = "http://localhost:8000"
 
+
 def login(email, password):
     resp = requests.post(f"{API_URL}/auth/login", json={"email": email, "password": password})
     if resp.status_code == 200:
         return resp.json()["access_token"]
     return None
 
+
 def register(email, password):
     resp = requests.post(f"{API_URL}/auth/register", json={"email": email, "password": password})
     return resp.json()
 
-def verify(file1, file2, token):
+
+def verify(file1, file2, token, threshold: float = 0.668):
     headers = {"Authorization": f"Bearer {token}"}
     files = {
         "file1": (file1.name, file1.getvalue(), "image/jpeg"),
-        "file2": (file2.name, file2.getvalue(), "image/jpeg")
+        "file2": (file2.name, file2.getvalue(), "image/jpeg"),
     }
-    resp = requests.post(f"{API_URL}/verification/", files=files, headers=headers)
+    params = {"threshold": threshold}
+    resp = requests.post(
+        f"{API_URL}/verification/",
+        files=files,
+        headers=headers,
+        params=params,
+    )
     return resp.json()
