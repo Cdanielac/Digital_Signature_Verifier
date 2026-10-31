@@ -10,8 +10,13 @@ Threshold por defecto (0.668) calibrado a partir del 5-fold CV de Exp6:
 
 El usuario puede ajustar el threshold en el frontend para hacer el sistema más estricto
 (threshold > 0.668) o más permisivo (threshold < 0.668).
+
+Antes de la inferencia, cada imagen pasa por `normalize_signature` para llevarla al mismo
+formato que el dataset de entrenamiento (ver app/services/preprocessing.py). La respuesta
+incluye ambas imágenes normalizadas en PNG base64 para mostrarlas en el frontend.
 """
 
+import base64
 from io import BytesIO
 from typing import cast
 
@@ -21,6 +26,7 @@ import torchvision.transforms as T
 from PIL import Image
 
 from app.model_loader import device, model
+from app.services.preprocessing import normalize_signature
 
 # Mismo preprocesamiento que el set de TEST en entrenamiento (sin augmentation).
 transform = T.Compose([
@@ -40,8 +46,10 @@ def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_T
             "Modelo no cargado. Verifica que Backend/app/weights/siamese_resnet.pth exista."
         )
 
-    img1 = Image.open(BytesIO(bytes1)).convert("RGB")
-    img2 = Image.open(BytesIO(bytes2)).convert("RGB")
+    norm1 = normalize_signature(Image.open(BytesIO(bytes1)))
+    norm2 = normalize_signature(Image.open(BytesIO(bytes2)))
+    img1 = norm1.convert("RGB")
+    img2 = norm2.convert("RGB")
 
     t1 = cast(torch.Tensor, transform(img1))
     t2 = cast(torch.Tensor, transform(img2))
@@ -63,4 +71,12 @@ def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_T
         "similitud": round(similitud, 4),
         "threshold_aplicado": round(threshold, 4),
         "es_genuina": es_genuina,
+        "imagen_normalizada_1": _to_png_base64(norm1),
+        "imagen_normalizada_2": _to_png_base64(norm2),
     }
+
+
+def _to_png_base64(img: Image.Image) -> str:
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")

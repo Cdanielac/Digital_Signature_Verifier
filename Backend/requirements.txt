@@ -11,3 +11,4 @@ passlib[bcrypt]
 torch
 torchvision
 Pillow
+opencv-python-headless
