@@ -54,3 +54,7 @@ Delegation evidence: T1-T5 touch 5+ non-trivial files (writer trigger) -> one de
 
 ## Next step
 T1-T5 via one delegated writer, then hand run commands to the user.
+- Smoke test (2026-10-31, CPU, 5-person mini dataset, 1 epoch, `--all-skilled --pad-square`):
+  main.py 5 folds, compare_experiments.py and train_final.py ran end to end (exit 0).
+  Note: train_final.py still prints the Exp 8 threshold (0.668) and the old
+  "copy to siamese_resnet.pth" hint; backend now loads siamese_resnet_final.pth.
