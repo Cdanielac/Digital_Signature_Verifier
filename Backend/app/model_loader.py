@@ -6,7 +6,7 @@ from app.model import SiameseResNet
 
 # Calcular la ruta absoluta a la carpeta 'weights' dentro de 'app'
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "weights", "siamese_resnet.pth")
+MODEL_PATH = os.path.join(BASE_DIR, "weights", "siamese_resnet_final.pth")
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
