@@ -23,11 +23,11 @@ Decision: user adopted Exp 9a on 2026-10-31.
       used by main.py, compare_experiments.py, build_reference_scores.py, train_final.py.
       Evidence: local compare reproduces Exp 8 per-fold AUCs (mean 0.8471 vs 0.8470 remote).
       Route: inline (one helper + call-site swaps).
-- [ ] A2 Get Exp 9a fold models into `Model/models/exp9/` (user download from Drive).
-- [ ] A3 Train the Exp 9a final model (`train_final.py --all-skilled --epochs 7`), RTX 4050.
-- [ ] A4 Backend: load Exp 9a final weights; default threshold 0.710 (backend, route,
-      frontend slider, docs). Route: TBD.
-- [ ] A5 Regenerate `reference_scores.json` with Exp 9a fold models and correct folds.
+- [x] A2 Exp 9a fold models + final model in `Model/models/exp9/` (from Drive; final.pth hash differs from Exp 8; train_final log not provided).
+- [x] A3 Exp 9a final model received (`siamese_resnet_final.pth`); training options unverified (no log).
+- [x] A4 App serves Exp 9a final model, threshold 0.710 (a5bd543). Route: inline.
+      Tests: Backend 16 OK (new test_threshold, RED->GREEN), Frontend 23 OK.
+- [x] A5 reference_scores.json regenerated with Exp 9a fold models, correct folds (a89fb97).
 - [ ] A6 Re-validate the app normalizer on correct folds (previous numbers were leaky).
 - [ ] A7 Thesis text: Exp 9 section, Table 10, Cap. 5, Resumen; fix leaky figures given
       earlier (skilled EER ~0.26 paragraph, FAR/FRR 36.5/21.2).
@@ -35,3 +35,12 @@ Decision: user adopted Exp 9a on 2026-10-31.
 ## Invalidated earlier evidence (fold leakage, padded folder names)
 - Local Exp 8 AUC 0.871 / skilled 0.822; normalizer validation 0.869 vs 0.871 vs 0.846;
   reference_scores.json and FAR 36.5 % / FRR 21.2 %; "skilled EER ~0.26".
+
+## Open finding (2026-10-31): calibration stability
+Pooling the out-of-fold skilled-only scores of the 5 fold models (one global threshold):
+- Exp 8: pooled AUC 0.776, pooled EER 0.295 at similarity 0.672; at 0.668 FAR 32.6 % / FRR 27.3 %.
+- Exp 9a: pooled AUC 0.745, pooled EER 0.316 at similarity 0.724; at 0.710 FAR 40.9 % / FRR 25.6 %.
+Per-fold discrimination favors Exp 9a, but its similarity scale varies more between models
+(Sim@EER std 0.048 vs 0.025), so a single fixed threshold is less reliable.
+persona26 (unseen): neither final model separates forgeries (GG 0.705 vs GF 0.711 for Exp 9a).
+Decision pending with the user: keep Exp 9a or revert to Exp 8.
