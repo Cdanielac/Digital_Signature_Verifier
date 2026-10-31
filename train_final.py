@@ -30,6 +30,7 @@ from Model.src.generar_pares import generar_pares
 from Model.src.loss import ContrastiveLoss
 from Model.src.model import SiameseResNet
 from Model.src.transforms import PadToSquare
+from Model.src.folds import listar_personas
 
 
 FIRMAS_BASE_DEFAULT = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
@@ -74,10 +75,8 @@ def main():
     set_seed(42)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    personas = sorted([
-        p for p in os.listdir(FIRMAS_BASE)
-        if os.path.isdir(os.path.join(FIRMAS_BASE, p)) and p.startswith("persona")
-    ])
+    # Mismo orden que el entrenamiento original (afecta el muestreo de pares).
+    personas = listar_personas(FIRMAS_BASE)
     print(f"Entrenando modelo FINAL con {len(personas)} personas (TODO el dataset)")
 
     import pandas as pd

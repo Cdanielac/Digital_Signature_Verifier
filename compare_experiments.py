@@ -18,11 +18,11 @@ import torch.nn.functional as F
 import torchvision.transforms as T
 from PIL import Image
 from sklearn.metrics import auc as sk_auc, roc_curve
-from sklearn.model_selection import KFold
 
 from Model.src.generar_pares import generar_pares
 from Model.src.model import SiameseResNet
 from Model.src.transforms import PadToSquare
+from Model.src.folds import fold_splits
 
 FIRMAS_BASE_DEFAULT = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
 N_FOLDS = 5
@@ -104,14 +104,9 @@ def main():
     print(f"Dispositivo: {device} | firmas_base={args.firmas_base}")
     print(f"A: {args.models_a} (pad_square={args.pad_square_a}) | B: {args.models_b} (pad_square={args.pad_square_b})")
 
-    personas = sorted(
-        p for p in os.listdir(args.firmas_base)
-        if os.path.isdir(os.path.join(args.firmas_base, p)) and p.startswith("persona")
-    )
-    kf = KFold(n_splits=N_FOLDS, shuffle=True, random_state=42)
     filas_a, filas_b = [], []
-    for fold, (_, test_idx) in enumerate(kf.split(personas), 1):
-        personas_test = [personas[i] for i in test_idx]
+    # Mismos folds que el entrenamiento original, aunque las carpetas tengan ceros.
+    for fold, (_, personas_test) in enumerate(fold_splits(args.firmas_base, n_splits=N_FOLDS), 1):
         pares = generar_pares(personas_test, args.firmas_base, modo="test", rng=random.Random(1000 + fold))
         print(f"Fold {fold}: {len(pares)} pares de test")
         for dir_, pad, filas in ((args.models_a, args.pad_square_a, filas_a), (args.models_b, args.pad_square_b, filas_b)):

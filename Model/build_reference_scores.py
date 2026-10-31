@@ -20,7 +20,6 @@ import torch
 import torch.nn.functional as F
 import torchvision.transforms as T
 from PIL import Image
-from sklearn.model_selection import KFold
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
@@ -28,6 +27,7 @@ if ROOT not in sys.path:
 
 from Model.src.generar_pares import generar_pares_para_fold  # noqa: E402
 from Model.src.model import SiameseResNet  # noqa: E402
+from Model.src.folds import fold_splits  # noqa: E402
 
 N_FOLDS = 5
 THRESHOLD_DEFAULT = 0.668
@@ -70,18 +70,13 @@ def main():
     args = ap.parse_args()
 
     set_seed(42)
-    personas = sorted([
-        p for p in os.listdir(args.firmas_base)
-        if os.path.isdir(os.path.join(args.firmas_base, p)) and p.startswith("persona")
-    ])
-    print(f"Personas encontradas: {len(personas)}")
+    # Mismos folds que el entrenamiento: cada par se evalúa con el modelo que no vio a esa persona.
+    splits = fold_splits(args.firmas_base, n_splits=N_FOLDS)
+    print(f"Personas encontradas: {sum(len(t) for _, t in splits)}")
 
-    kf = KFold(n_splits=N_FOLDS, shuffle=True, random_state=42)
     genuine, skilled = [], []
 
-    for fold_idx, (train_idx, test_idx) in enumerate(kf.split(personas)):
-        personas_train = [personas[i] for i in train_idx]
-        personas_test = [personas[i] for i in test_idx]
+    for fold_idx, (personas_train, personas_test) in enumerate(splits):
         # Mismo orden de llamadas que main.py para que el RNG de `random` coincida.
         _, df_test = generar_pares_para_fold(personas_train, personas_test, args.firmas_base)
 

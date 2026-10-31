@@ -3,10 +3,10 @@ import os
 import random
 import numpy as np
 import torch
-from sklearn.model_selection import KFold
 
 from Model.src.train import train_and_eval_resnet
 from Model.src.generar_pares import generar_pares_para_fold
+from Model.src.folds import fold_splits
 
 FIRMAS_BASE_DEFAULT = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
 N_FOLDS = 5
@@ -45,18 +45,13 @@ if __name__ == "__main__":
     set_seed(42)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    personas = sorted([
-        p for p in os.listdir(FIRMAS_BASE)
-        if os.path.isdir(os.path.join(FIRMAS_BASE, p)) and p.startswith("persona")
-    ])
-    print(f"Personas encontradas: {len(personas)}")
+    # Orden de personas y folds idénticos al Exp 8, aunque las carpetas tengan ceros.
+    splits = fold_splits(FIRMAS_BASE, n_splits=N_FOLDS)
+    print(f"Personas encontradas: {sum(len(t) for _, t in splits)}")
 
-    kf = KFold(n_splits=N_FOLDS, shuffle=True, random_state=42)
     fold_aucs, fold_eers = [], []
 
-    for fold_idx, (train_idx, test_idx) in enumerate(kf.split(personas)):
-        personas_train = [personas[i] for i in train_idx]
-        personas_test  = [personas[i] for i in test_idx]
+    for fold_idx, (personas_train, personas_test) in enumerate(splits):
 
         print(f"\nFold {fold_idx+1}/{N_FOLDS} | Test: {personas_test}")
 
