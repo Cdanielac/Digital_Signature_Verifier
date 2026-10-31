@@ -33,9 +33,9 @@ reported too.
 - Raw similarity stays visible in the UI as information; the decision uses S-norm.
 
 ## Tasks
-- [ ] S1 Shared S-norm function (Model + Backend use the same formula) + tests.
-- [ ] S2 Script: out-of-fold S-norm reference scores, per-fold thresholds, final cohort file.
-- [ ] S3 Backend: cohort loading, S-norm score, threshold, response fields + tests.
-- [ ] S4 Frontend: slider/gauge/distribution/history in S-norm units + tests.
-- [ ] S5 Run script, restart-free checks (unit tests, persona26 sanity).
+- [x] S1 Shared S-norm function (Model + Backend use the same formula) + tests. — fd6c28e; RED (import error) then GREEN 6 tests.
+- [x] S2 Script: out-of-fold S-norm reference scores, per-fold thresholds, final cohort file. — 18f020d; reproduced AUC 0.8208/0.7948 pooled, EER 0.2890; default threshold 2.11 (per-fold all-pairs 1.7738, 1.9218, 1.8300, 2.1004, 2.9129); FAR 0.3051 / FRR 0.2676 (skilled); cohort 250x128 gitignored; build_reference_scores.py removed.
+- [x] S3 Backend: cohort loading, S-norm score, threshold, response fields + tests. — 4482600; RED 1 failure + 10 errors, GREEN 28 backend tests.
+- [x] S4 Frontend: slider/gauge/distribution/history in S-norm units + tests. — b927a98; RED import/entry errors, GREEN 31 frontend tests; AppTest smoke OK (slider default 2.11, range -1..6).
+- [x] S5 Run script, restart-free checks (unit tests, persona26 sanity). — persona26: genuina_02 vs genuina_05 puntaje 1.9305 (rechazada), genuina_01 vs falsa_03 puntaje 2.2005 (aceptada).
 Route: S1-S5 one delegated writer (writer trigger: 6+ non-trivial files).
