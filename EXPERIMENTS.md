@@ -262,3 +262,89 @@ Dos caminos válidos:
 2. **Cerrar acá**: documentar EER ~0.24 como limitación inherente del
    dataset (25 personas × 15 firmas) y enfocar la tesis en el resultado
    sólido de AUC = 0.847 ± 0.018 sobre 2400 pares de evaluación.
+
+
+---
+
+## Exp 9 — Más negativos hábiles + padding cuadrado (opcional)
+
+### Motivación
+
+El resultado final (Exp 8) tiene AUC skilled-only ≈ 0.82, menor que el AUC global
+(≈ 0.87): las falsificaciones hábiles son el caso difícil. Dos causas probables:
+
+1. **Negativos hábiles sub-ponderados**: `generar_pares` usa solo 35 de las 50
+   combinaciones genuina-falsa por persona (`[:35]`) y agrega hasta 30 negativos
+   externos, que son fáciles de separar.
+2. **Distorsión por estiramiento**: las firmas normalizadas son 300x200 y
+   `Resize((224, 224))` las estira, deformando la geometría de los trazos.
+
+### Factores (independientes)
+
+| Factor | Flag | Qué cambia |
+|--------|------|------------|
+| A | `--all-skilled` | Los pares de **train** usan TODAS las combinaciones genuina-falsa (50 por persona). Los pares de test no cambian. |
+| B | `--pad-square` | Se rellena con blanco hasta cuadrado (centrado) antes del `Resize(224)`, en train y test. |
+
+Sin flags se reproduce exactamente Exp 8. Hiperparámetros, semilla (42), folds y
+early stopping (mejor epoch por AUC del fold de test, sesgo optimista declarado)
+no cambian.
+
+### Cómo correr
+
+Los modelos se guardan en `Model/models/exp9` (no pisa los de Exp 8; `main.py`
+exige `--models-dir` cuando se usa un flag de experimento).
+
+```bash
+# 9a: solo más negativos hábiles
+python main.py --firmas-base <ruta_firmas_normalizadas> --all-skilled --models-dir Model/models/exp9
+
+# 9b (opcional): 9a + padding cuadrado
+python main.py --firmas-base <ruta_firmas_normalizadas> --all-skilled --pad-square --models-dir Model/models/exp9b
+```
+
+### Comparación contra Exp 8
+
+`compare_experiments.py` reconstruye los mismos 5 folds y evalúa ambos sets de
+modelos sobre pares de test **idénticos** (RNG propio `Random(1000 + fold)`).
+Los modelos por fold de Exp 8 están en `Model/models/Models/`.
+
+```bash
+# 9a vs Exp 8
+python compare_experiments.py --firmas-base <ruta_firmas_normalizadas> \
+    --models-a Model/models/Models --models-b Model/models/exp9
+
+# 9b vs Exp 8 (el set B se entrenó con padding)
+python compare_experiments.py --firmas-base <ruta_firmas_normalizadas> \
+    --models-a Model/models/Models --models-b Model/models/exp9b --pad-square-b
+```
+
+Reporta por fold y media ± desvío: AUC y EER globales, umbral EER como similitud
+(1 - dist/2), y AUC/EER skilled-only (positivos + genuina-vs-falsa de la misma
+persona, sin negativos externos).
+
+### Criterio de adopción
+
+Se adopta Exp 9 si, sobre pares idénticos:
+
+- AUC skilled-only medio de Exp 9 **>** el de Exp 8, y
+- el AUC global medio no cae más de ~0.02 (≈ 1 desvío entre folds).
+
+Si no se cumple, Exp 8 sigue siendo el resultado de la tesis. Si se adopta, se
+reentrena el modelo final (`train_final.py` con los mismos flags y `--output`
+distinto) y se recalibra el umbral con los thresholds EER del comparador.
+
+**Atención con 9b**: si se adopta el padding, el backend también debe aplicarlo
+(transform en `Backend/app/services/verification_service.py`, reutilizando
+`Model/src/transforms.py::PadToSquare`); de lo contrario habría un desajuste
+entrenamiento/producción.
+
+### Resultados (a completar)
+
+| Variante | AUC global | EER global | AUC skilled-only | EER skilled-only | Umbral EER (similitud) |
+|----------|-----------|-----------|------------------|------------------|------------------------|
+| Exp 8 (referencia) | | | | | |
+| 9a `--all-skilled` | | | | | |
+| 9b `--all-skilled --pad-square` | | | | | |
+
+Decisión: _pendiente_

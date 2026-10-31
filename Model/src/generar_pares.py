@@ -4,10 +4,16 @@ import random
 import pandas as pd
 
 
-def generar_pares(personas, base_path, modo="train"):
+def generar_pares(personas, base_path, modo="train", all_skilled=False, rng=None):
     """Genera pares positivos (genuina-genuina), negativos hábiles (genuina-falsa)
     y negativos externos (genuina propia vs genuina de otra persona).
+
+    all_skilled: solo con modo="train", usa TODAS las combinaciones genuina-falsa
+    (sin el tope de 35). En modo="test" se ignora: las reglas de test no cambian.
+    rng: generador `random.Random` opcional; por defecto usa el RNG global (Exp 8).
     """
+    rng = rng if rng is not None else random
+    usar_todas = all_skilled and modo == "train"
     pares = []
 
     for persona in personas:
@@ -22,8 +28,8 @@ def generar_pares(personas, base_path, modo="train"):
 
         # 2. Pares negativos hábiles: genuina vs falsa (skilled forgeries)
         negativos_habiles = [[g, f, 0] for g in genuinas for f in falsas]
-        random.shuffle(negativos_habiles)
-        pares.extend(negativos_habiles[:35])
+        rng.shuffle(negativos_habiles)
+        pares.extend(negativos_habiles if usar_todas else negativos_habiles[:35])
 
         # 3. Pares negativos externos: genuina propia vs genuina de otra persona.
         # Expandimos el muestreo (8 personas × 4 genuinas, cap 30) para forzar
@@ -32,7 +38,7 @@ def generar_pares(personas, base_path, modo="train"):
         otras_personas = [p for p in personas if p != persona]
         if otras_personas:
             n_otras = min(8, len(otras_personas))
-            for otra in random.sample(otras_personas, n_otras):
+            for otra in rng.sample(otras_personas, n_otras):
                 ruta_otra = os.path.join(base_path, otra)
                 genuinas_otra = [
                     os.path.join(ruta_otra, f)
@@ -41,18 +47,18 @@ def generar_pares(personas, base_path, modo="train"):
                 ]
                 if genuinas_otra:
                     n_g = min(4, len(genuinas_otra))
-                    for g in random.sample(genuinas_otra, n_g):
-                        negativos_externos.append([random.choice(genuinas), g, 0])
-        random.shuffle(negativos_externos)
+                    for g in rng.sample(genuinas_otra, n_g):
+                        negativos_externos.append([rng.choice(genuinas), g, 0])
+        rng.shuffle(negativos_externos)
         pares.extend(negativos_externos[:30])
 
     return pares
 
 
-def generar_pares_para_fold(personas_train, personas_test, base_path):
+def generar_pares_para_fold(personas_train, personas_test, base_path, all_skilled=False):
     """Genera DataFrames de train y test para un fold de cross-validation."""
     df_train = pd.DataFrame(
-        generar_pares(personas_train, base_path, modo="train"),
+        generar_pares(personas_train, base_path, modo="train", all_skilled=all_skilled),
         columns=["img1", "img2", "label"],
     )
     df_test = pd.DataFrame(
