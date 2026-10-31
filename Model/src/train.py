@@ -10,19 +10,25 @@ from torch.utils.data import DataLoader
 from .dataset import SiameseDataset
 from .loss import ContrastiveLoss
 from .model import SiameseResNet
+from .transforms import PadToSquare
 from .visualization import plot_roc_eer
 
 
-def train_and_eval_resnet(train_csv, test_csv, device="cpu", epochs=15, batch_size=16, fold=None, patience=4):
+def train_and_eval_resnet(train_csv, test_csv, device="cpu", epochs=15, batch_size=16, fold=None, patience=4,
+                          pad_square=False, models_dir="Model/models"):
     """
     Función principal de entrenamiento y evaluación.
     Las transformaciones se definen internamente para asegurar que el set de test
     no sufra distorsiones.
+
+    pad_square: rellena a cuadrado (blanco) antes del Resize, en train y test (Exp 9b).
+    models_dir: carpeta donde se guardan los modelos (por defecto la de Exp 8).
     """
+    pad = [PadToSquare()] if pad_square else []
 
     # 1. Definición de Transformaciones
     # ENTRENAMIENTO: Aplicamos Data Augmentation para que el modelo aprenda trazos, no posiciones.
-    train_transform = T.Compose([
+    train_transform = T.Compose(pad + [
         T.Resize((224, 224)),
         T.RandomApply([T.RandomRotation(12)], p=0.7),
         T.RandomApply([T.RandomAffine(0, translate=(0.15, 0.15))], p=0.5),
@@ -34,7 +40,7 @@ def train_and_eval_resnet(train_csv, test_csv, device="cpu", epochs=15, batch_si
     ])
 
     # TEST: Sin distorsiones, solo el preprocesamiento básico para la ResNet.
-    test_transform = T.Compose([
+    test_transform = T.Compose(pad + [
         T.Resize((224, 224)),
         T.ToTensor(),
         T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
@@ -77,8 +83,8 @@ def train_and_eval_resnet(train_csv, test_csv, device="cpu", epochs=15, batch_si
     print(f"{fold_label} | Dispositivo: {device}")
     print(f"Pares de entrenamiento: {len(train_dataset)} | Pares de test: {len(test_dataset)}")
 
-    model_path = f"Model/models/siamese_resnet_fold{fold}.pth" if fold is not None else "Model/models/siamese_resnet_3.pth"
-    os.makedirs("Model/models", exist_ok=True)
+    model_path = os.path.join(models_dir, f"siamese_resnet_fold{fold}.pth" if fold is not None else "siamese_resnet_3.pth")
+    os.makedirs(models_dir, exist_ok=True)
     best_auc = 0.0
     best_eer = 1.0
     best_eer_threshold = 0.0
