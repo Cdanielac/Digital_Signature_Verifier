@@ -1,11 +1,14 @@
-"""Servicio de puntajes de referencia (validación cruzada del Exp 9a).
+"""Servicio de puntajes de referencia (validación cruzada del Exp 9a, puntaje S-norm).
 
-Carga una sola vez el JSON generado por `Model/build_reference_scores.py`, con las
-similitudes out-of-fold de pares genuinos y de falsificaciones hábiles. El frontend las
-usa para situar el resultado de una verificación dentro de la distribución esperada.
+Carga una sola vez el JSON generado por `Model/build_snorm_assets.py`, con los puntajes
+S-norm out-of-fold de pares genuinos y de falsificaciones hábiles (más el umbral por
+defecto y las similitudes crudas, a modo informativo). El frontend los usa para situar el
+resultado de una verificación dentro de la distribución esperada. El umbral por defecto
+del backend sale de este mismo archivo (única fuente de verdad).
 """
 
 import json
+import math
 import os
 from functools import lru_cache
 
@@ -29,8 +32,9 @@ def load_reference_scores(path: str = REFERENCE_PATH) -> dict:
         scores = data[key]
         if not isinstance(scores, list) or not scores:
             raise ValueError(f"'{key}' debe ser una lista no vacía")
-        if any(not 0.0 <= s <= 1.0 for s in scores):
-            raise ValueError(f"'{key}' contiene similitudes fuera de [0, 1]")
+        # S-norm no está acotado a [0, 1]: solo se exigen números finitos.
+        if any(isinstance(s, bool) or not isinstance(s, (int, float)) or not math.isfinite(s) for s in scores):
+            raise ValueError(f"'{key}' debe contener solo números finitos")
     return data
 
 

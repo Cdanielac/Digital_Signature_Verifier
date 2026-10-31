@@ -1,15 +1,21 @@
-"""Servicio de verificación de firmas — geometría calibrada con el modelo de producción.
+"""Servicio de verificación de firmas — decisión por puntaje S-norm.
 
-El modelo de producción (entrenado por `train_final.py`) usa embeddings L2-normalizados,
-por lo que la distancia euclídea está acotada en [0, 2]. Esto permite definir una
-similitud geométricamente significativa: similitud = 1 - dist/2 ∈ [0, 1].
+El modelo de producción (Exp 9a, entrenado por `train_final.py`) genera embeddings
+L2-normalizados, por lo que la distancia euclídea está acotada en [0, 2] y la similitud
+cruda 1 - dist/2 ∈ [0, 1]. Esa similitud depende de la escala de cada modelo entrenado
+(su umbral EER cambia entre folds), así que la DECISIÓN se toma sobre el puntaje S-norm:
+la similitud se normaliza respecto de la distribución de similitudes de cada firma contra
+una cohorte de firmas genuinas conocidas (ver app/services/score_normalization.py).
 
-Threshold por defecto (0.710) calibrado a partir del 5-fold CV del Exp 9a:
-  - distancia de corte: 0.5802 (media de los umbrales EER de los 5 folds)
-  - similitud equivalente: 1 - 0.5802/2 = 0.710
+  S-norm(a, b) = 0.5 * [ (sim - mu_b) / sd_b + (sim - mu_a) / sd_a ]
 
-El usuario puede ajustar el threshold en el frontend para hacer el sistema más estricto
-(threshold > 0.710) o más permisivo (threshold < 0.710).
+El umbral por defecto es la media de los umbrales EER de S-norm de la validación cruzada
+de 5 folds del Exp 9a, y se lee de `reference/reference_scores.json` (generado por
+`Model/build_snorm_assets.py`). La cohorte de producción (`cohort_embeddings.npy`) son los
+embeddings de las 250 firmas genuinas del dataset con el modelo final. El usuario puede
+subir el umbral en el frontend para ser más estricto o bajarlo para ser más permisivo.
+
+La similitud y la distancia crudas se devuelven solo como información.
 
 Antes de la inferencia, cada imagen pasa por `normalize_signature` para llevarla al mismo
 formato que el dataset de entrenamiento (ver app/services/preprocessing.py). La respuesta
@@ -20,13 +26,15 @@ import base64
 from io import BytesIO
 from typing import cast
 
+import numpy as np
 import torch
-import torch.nn.functional as F
 import torchvision.transforms as T
 from PIL import Image
 
-from app.model_loader import device, model
+from app.model_loader import cohort, device, model
 from app.services.preprocessing import normalize_signature
+from app.services.reference_service import load_reference_scores
+from app.services.score_normalization import cohort_stats, similarity, snorm
 
 # Mismo preprocesamiento que el set de TEST en entrenamiento (sin augmentation).
 transform = T.Compose([
@@ -35,15 +43,29 @@ transform = T.Compose([
     T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
 ])
 
-# Threshold de producción calibrado vía 5-fold CV (Exp 9a).
-# Ver EXPERIMENTS.md y train_final.py para la derivación.
-DEFAULT_THRESHOLD = 0.710
+# Umbral de producción en unidades de S-norm (CV Exp 9a). Única fuente de verdad: el JSON
+# de referencia, para que backend y gráficos del frontend nunca diverjan.
+DEFAULT_THRESHOLD = float(load_reference_scores()["threshold_default"])
+
+
+def score_pair(e1, e2, cohort_matrix) -> tuple:
+    """(distancia, similitud cruda, puntaje S-norm) de dos embeddings L2-normalizados."""
+    e1 = np.asarray(e1, dtype=np.float64)
+    e2 = np.asarray(e2, dtype=np.float64)
+    dist = float(np.linalg.norm(e1 - e2))
+    sim = similarity(e1, e2)
+    puntaje = snorm(sim, cohort_stats(e1, cohort_matrix), cohort_stats(e2, cohort_matrix))
+    return dist, sim, puntaje
 
 
 def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_THRESHOLD) -> dict:
     if model is None:
         raise RuntimeError(
-            "Modelo no cargado. Verifica que Backend/app/weights/siamese_resnet.pth exista."
+            "Modelo no cargado. Verifica que Backend/app/weights/siamese_resnet_exp9_final.pth exista."
+        )
+    if cohort is None:
+        raise RuntimeError(
+            "Cohorte de normalización no encontrada: ejecutar python Model/build_snorm_assets.py"
         )
 
     norm1 = normalize_signature(Image.open(BytesIO(bytes1)))
@@ -60,15 +82,15 @@ def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_T
     model.eval()
     with torch.no_grad():
         e1, e2 = model(x1, x2)
-        dist = F.pairwise_distance(e1, e2).item()
 
-    # Embeddings L2-normalizados → distancia ∈ [0, 2] → similitud ∈ [0, 1]
-    similitud = max(0.0, min(1.0, 1.0 - dist / 2.0))
-    es_genuina = bool(similitud >= threshold)
+    dist, sim, puntaje = score_pair(e1[0].cpu().numpy(), e2[0].cpu().numpy(), cohort)
+    similitud = max(0.0, min(1.0, sim))  # solo informativa; la decisión usa el puntaje
+    es_genuina = bool(puntaje >= threshold)
 
     return {
         "distancia": round(dist, 4),
         "similitud": round(similitud, 4),
+        "puntaje": round(puntaje, 4),
         "threshold_aplicado": round(threshold, 4),
         "es_genuina": es_genuina,
         "imagen_normalizada_1": _to_png_base64(norm1),

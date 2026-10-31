@@ -1,4 +1,6 @@
 import os
+
+import numpy as np
 import torch
 
 # Importación local, nativa y sin trucos. ¡Python lo encontrará siempre!
@@ -20,3 +22,15 @@ else:
     model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
     model.eval()
     print("[OK] Modelo cargado exitosamente")
+
+# Cohorte de normalización S-norm: embeddings de las 250 firmas genuinas de las 25 personas
+# del dataset, calculados con el modelo final (Model/build_snorm_assets.py). Son plantillas
+# biométricas: el archivo está en .gitignore y se genera localmente.
+COHORT_PATH = os.path.join(BASE_DIR, "reference", "cohort_embeddings.npy")
+
+if not os.path.exists(COHORT_PATH):
+    print(f"[WARN] Cohorte de normalización no encontrada. Ruta esperada: {COHORT_PATH}")
+    cohort = None
+else:
+    cohort = np.load(COHORT_PATH).astype(np.float32)
+    print(f"[OK] Cohorte de normalización cargada: {cohort.shape}")

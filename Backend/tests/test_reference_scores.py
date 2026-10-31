@@ -15,10 +15,11 @@ def _write_json(data):
 
 VALID = {
     "source": "test",
-    "model": "Exp 8 fold models (out-of-fold)",
-    "threshold_default": 0.668,
-    "genuine": [0.9, 0.8],
-    "skilled_forgery": [0.4, 0.5, 0.6],
+    "model": "Exp 9a fold models (out-of-fold), S-norm",
+    "score": "snorm",
+    "threshold_default": 2.11,
+    "genuine": [3.1, 2.4],
+    "skilled_forgery": [0.4, -0.5, 1.6],
 }
 
 
@@ -27,8 +28,8 @@ class LoadReferenceScoresTest(unittest.TestCase):
         path = _write_json(VALID)
         self.addCleanup(os.remove, path)
         data = reference_service.load_reference_scores(path)
-        self.assertEqual(data["genuine"], [0.9, 0.8])
-        self.assertEqual(data["threshold_default"], 0.668)
+        self.assertEqual(data["genuine"], [3.1, 2.4])
+        self.assertEqual(data["threshold_default"], 2.11)
 
     def test_rejects_missing_keys(self):
         path = _write_json({"genuine": [0.9]})
@@ -36,8 +37,13 @@ class LoadReferenceScoresTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             reference_service.load_reference_scores(path)
 
-    def test_rejects_scores_outside_unit_interval(self):
-        bad = dict(VALID, genuine=[1.5])
+    def test_accepts_snorm_scores_outside_unit_interval(self):
+        path = _write_json(dict(VALID, genuine=[4.5, -1.2]))
+        self.addCleanup(os.remove, path)
+        self.assertEqual(reference_service.load_reference_scores(path)["genuine"], [4.5, -1.2])
+
+    def test_rejects_non_numeric_scores(self):
+        bad = dict(VALID, genuine=["alto"])
         path = _write_json(bad)
         self.addCleanup(os.remove, path)
         with self.assertRaises(ValueError):
@@ -51,6 +57,9 @@ class LoadReferenceScoresTest(unittest.TestCase):
         data = reference_service.load_reference_scores()
         self.assertGreater(len(data["genuine"]), 1000)
         self.assertGreater(len(data["skilled_forgery"]), 500)
+        self.assertEqual(data["score"], "snorm")
+        self.assertEqual(len(data["genuine_similarity"]), len(data["genuine"]))
+        self.assertEqual(len(data["thresholds_per_fold"]), 5)
         mean_g = sum(data["genuine"]) / len(data["genuine"])
         mean_f = sum(data["skilled_forgery"]) / len(data["skilled_forgery"])
         self.assertGreater(mean_g, mean_f)
