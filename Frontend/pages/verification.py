@@ -1,14 +1,11 @@
 import base64
 import io
-from datetime import datetime
 
-import pandas as pd
 import streamlit as st
 from PIL import Image
 
 from components.api_client import get_reference_scores, verify
 from components.charts import distribution_chart, error_rates, error_rates_text, gauge_chart, is_genuine
-from components.history import history_entry
 from components.overlay import LEYENDA, build_overlay
 
 st.title("Verificación de Firmas")
@@ -40,10 +37,9 @@ threshold = st.slider(
     help="Threshold calibrado experimentalmente. Por encima → más estricto. Por debajo → más permisivo.",
 )
 
-# Último resultado y historial viven en session_state: el slider relanza el script y sin
-# esto el resultado desaparecería. El historial no guarda imágenes, solo métricas.
+# El último resultado vive en session_state: el slider relanza el script y sin esto el
+# resultado desaparecería.
 st.session_state.setdefault("last_result", None)
-st.session_state.setdefault("history", [])
 
 if file1 and file2 and st.button("Verificar"):
     result = verify(file1, file2, st.session_state.token, threshold)
@@ -61,7 +57,6 @@ if file1 and file2 and st.button("Verificar"):
         "bytes1": file1.getvalue(),
         "bytes2": file2.getvalue(),
     }
-    st.session_state.history.append(history_entry(result, file1.name, file2.name, datetime.now()))
 
 last = st.session_state.last_result
 if last is not None:
@@ -125,13 +120,3 @@ if last is not None:
 
     with st.expander("Respuesta completa de la API"):
         st.json({k: v for k, v in result.items() if not k.startswith("imagen_normalizada")})
-
-# Historial de la sesión (más reciente primero). Se pierde al cerrar la sesión.
-if st.session_state.history:
-    st.subheader("Historial de esta sesión")
-    st.dataframe(
-        pd.DataFrame(list(reversed(st.session_state.history))),
-        use_container_width=True,
-        hide_index=True,
-    )
-    st.button("Borrar historial", on_click=st.session_state.history.clear)
