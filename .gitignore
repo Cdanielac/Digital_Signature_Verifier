@@ -287,3 +287,6 @@ experiments/
 
 # Excepción: datos de referencia del backend (Exp 8) versionados
 !Backend/app/reference/*.json
+
+# Plantillas biométricas de la cohorte S-norm: nunca se versionan
+Backend/app/reference/cohort_embeddings.npy
