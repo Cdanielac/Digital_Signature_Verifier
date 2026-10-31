@@ -1,15 +1,10 @@
-"""Lógica pura del historial de la sesión y del veredicto (sin Streamlit).
+"""Lógica pura del historial de la sesión (sin Streamlit).
 
 El historial vive solo en `st.session_state`: guarda métricas y nombres de archivo,
 nunca imágenes ni datos de las firmas.
 """
 
 from datetime import datetime
-
-
-def is_genuine(similitud: float, threshold: float) -> bool:
-    """Veredicto para un umbral dado: similitud >= umbral => genuina."""
-    return similitud >= threshold
 
 
 def history_entry(result: dict, nombre1: str, nombre2: str, ahora: datetime) -> dict:

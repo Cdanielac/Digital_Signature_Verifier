@@ -7,8 +7,8 @@ import streamlit as st
 from PIL import Image
 
 from components.api_client import get_reference_scores, verify
-from components.charts import distribution_chart, error_rates, error_rates_text, gauge_chart
-from components.history import history_entry, is_genuine
+from components.charts import distribution_chart, error_rates, error_rates_text, gauge_chart, is_genuine
+from components.history import history_entry
 from components.overlay import LEYENDA, build_overlay
 
 st.title("Verificación de Firmas")

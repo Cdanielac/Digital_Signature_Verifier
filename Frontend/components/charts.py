@@ -28,6 +28,11 @@ NOMBRE_GENUINA = "Firmas genuinas"
 NOMBRE_FALSIFICADA = "Falsificaciones hábiles"
 
 
+def is_genuine(similitud: float, threshold: float) -> bool:
+    """Veredicto para un umbral dado: similitud >= umbral => genuina."""
+    return similitud >= threshold
+
+
 def error_rates(genuine, skilled, threshold):
     """Devuelve (FAR, FRR) para un umbral de similitud.
 

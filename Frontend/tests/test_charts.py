@@ -3,7 +3,14 @@ import unittest
 
 import altair as alt
 
-from components.charts import distribution_chart, error_rates, format_es, gauge_chart
+from components.charts import (
+    distribution_chart,
+    error_rates,
+    error_rates_text,
+    format_es,
+    gauge_chart,
+    is_genuine,
+)
 
 GENUINE = [0.9, 0.8, 0.7, 0.6]
 SKILLED = [0.7, 0.5, 0.4, 0.3]
@@ -83,6 +90,22 @@ class GaugeChartTest(unittest.TestCase):
     def test_zone_boundaries_follow_threshold(self):
         text = json.dumps(gauge_chart(0.2, 0.4).to_dict(), ensure_ascii=False)
         self.assertIn("0.4", text)
+
+
+class VerdictTest(unittest.TestCase):
+    def test_boundary_is_genuine(self):
+        self.assertTrue(is_genuine(0.668, 0.668))
+        self.assertFalse(is_genuine(0.6679, 0.668))
+
+
+class ErrorRatesTextTest(unittest.TestCase):
+    def test_sentence(self):
+        text = error_rates_text(0.3646, 0.2116, 0.668)
+        self.assertIn("Con umbral 0,668", text)
+        self.assertIn("36,5 %", text)
+        self.assertIn("21,2 %", text)
+        self.assertIn("falsificaciones hábiles", text)
+        self.assertIn("validación cruzada del Exp 8", text)
 
 
 if __name__ == "__main__":
