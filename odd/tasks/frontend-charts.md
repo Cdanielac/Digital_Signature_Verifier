@@ -14,7 +14,7 @@ threshold trade-off, compare the two signatures visually, and keep a session his
   and selected threshold marked; live FAR/FRR at the selected threshold.
 - C3 Overlay: both normalized signatures superimposed in two colors.
 - C4 Similarity gauge: 0-1 bar with decision zones, threshold mark and result mark.
-- C5 Session history: moved to branch `feature/session-history` (stacked on this branch).
+- C5 Session history: table of verifications in the current session, in its own "Historial" tab (no images stored).
 
 ## Constraints
 - Branch `feature/frontend-charts` (from `feature/model-improvement-and-production`, Exp 8 final).
