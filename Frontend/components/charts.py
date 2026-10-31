@@ -210,3 +210,12 @@ def gauge_chart(similarity, threshold, height=90):
         .encode(x=xr, y=alt.value(16), text="etiqueta:N"),
     ]
     return alt.layer(*capas).properties(height=height)
+
+
+def error_rates_text(far, frr, threshold):
+    """Frase con FAR/FRR (en %) para el umbral elegido, con su origen."""
+    return (
+        f"Con umbral {format_es(threshold)}: se aceptarían el {format_es(far * 100, 1)} % "
+        f"de las falsificaciones hábiles y se rechazarían el {format_es(frr * 100, 1)} % "
+        "de las firmas genuinas (validación cruzada del Exp 8)."
+    )

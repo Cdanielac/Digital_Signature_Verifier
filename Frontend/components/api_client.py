@@ -29,3 +29,11 @@ def verify(file1, file2, token, threshold: float = 0.668):
         params=params,
     )
     return resp.json()
+
+
+def get_reference_scores(token):
+    """Similitudes de referencia (CV del Exp 8). Lanza excepción si el backend falla."""
+    headers = {"Authorization": f"Bearer {token}"}
+    resp = requests.get(f"{API_URL}/verification/reference-scores", headers=headers, timeout=10)
+    resp.raise_for_status()
+    return resp.json()
