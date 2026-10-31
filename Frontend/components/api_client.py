@@ -1,6 +1,8 @@
 import requests
 
 API_URL = "http://localhost:8000"
+# Umbral S-norm por defecto si no se puede leer la referencia (CV Exp 9a); el backend usa el del JSON.
+FALLBACK_THRESHOLD = 2.11
 
 
 def login(email, password):
@@ -15,7 +17,7 @@ def register(email, password):
     return resp.json()
 
 
-def verify(file1, file2, token, threshold: float = 0.710):
+def verify(file1, file2, token, threshold: float = FALLBACK_THRESHOLD):
     headers = {"Authorization": f"Bearer {token}"}
     files = {
         "file1": (file1.name, file1.getvalue(), "image/jpeg"),
@@ -32,7 +34,7 @@ def verify(file1, file2, token, threshold: float = 0.710):
 
 
 def get_reference_scores(token):
-    """Similitudes de referencia (CV del Exp 9a). Lanza excepción si el backend falla."""
+    """Puntajes S-norm de referencia (CV del Exp 9a). Lanza excepción si el backend falla."""
     headers = {"Authorization": f"Bearer {token}"}
     resp = requests.get(f"{API_URL}/verification/reference-scores", headers=headers, timeout=10)
     resp.raise_for_status()

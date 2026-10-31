@@ -6,8 +6,16 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
-from components.api_client import get_reference_scores, verify
-from components.charts import distribution_chart, error_rates, error_rates_text, gauge_chart, is_genuine
+from components.api_client import FALLBACK_THRESHOLD, get_reference_scores, verify
+from components.charts import (
+    distribution_chart,
+    error_rates,
+    error_rates_text,
+    gauge_chart,
+    is_genuine,
+    score_domain,
+    slider_range,
+)
 from components.history import history_entry
 from components.overlay import LEYENDA, build_overlay
 
@@ -31,27 +39,44 @@ st.session_state.setdefault("history", [])
 
 tab_verificacion, tab_historial = st.tabs(["Verificación", "Historial"])
 
+# Referencia S-norm (CV Exp 9a): define el rango y el valor por defecto del slider.
+try:
+    ref = _referencia(st.session_state.token)
+except Exception:
+    ref = None
+if ref is not None:
+    umbral_defecto = float(ref["threshold_default"])
+    rango_min, rango_max = slider_range(ref["genuine"], ref["skilled_forgery"], include=(umbral_defecto,))
+else:
+    umbral_defecto = FALLBACK_THRESHOLD
+    rango_min, rango_max = -1.0, 6.0
+
 with tab_verificacion:
     file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
     file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
 
-    # Threshold default 0.710 = punto óptimo del EER calibrado en 5-fold CV (Exp 9a).
+    # Umbral por defecto = media de los umbrales EER de S-norm en 5-fold CV (Exp 9a).
     # Subir el slider hace al sistema más estricto (rechaza más firmas como falsas).
     # Bajar el slider hace al sistema más permisivo (acepta más firmas como genuinas).
     threshold = st.slider(
-        "Umbral de similitud (default = punto EER óptimo)",
-        min_value=0.0,
-        max_value=1.0,
-        value=0.710,
-        step=0.001,
-        format="%.3f",
-        help="Threshold calibrado experimentalmente. Por encima → más estricto. Por debajo → más permisivo.",
+        "Umbral del puntaje normalizado (S-norm)",
+        min_value=rango_min,
+        max_value=rango_max,
+        value=umbral_defecto,
+        step=0.01,
+        format="%.2f",
+        help=(
+            "S-norm expresa cuánto se parecen las dos firmas respecto de cómo se parece cada "
+            "una a una cohorte de firmas genuinas (en desvíos estándar). Es el puntaje con el "
+            "que se decide. Por defecto = punto EER de la validación cruzada. "
+            "Por encima → más estricto. Por debajo → más permisivo."
+        ),
     )
 
     if file1 and file2 and st.button("Verificar"):
         result = verify(file1, file2, st.session_state.token, threshold)
 
-        if "similitud" not in result:
+        if "puntaje" not in result:
             # Sin st.stop(): cortar el script dejaría vacía la pestaña del historial.
             st.session_state.last_result = None
             st.error(f"❌ Error en la verificación: {result.get('detail', result)}")
@@ -69,10 +94,10 @@ with tab_verificacion:
     last = st.session_state.last_result
     if last is not None:
         result = last["result"]
-        similitud = result["similitud"]
+        puntaje = result["puntaje"]
         # El slider puede haber cambiado tras verificar: el veredicto se recalcula localmente
-        # con la similitud ya obtenida, sin volver a llamar a la API.
-        genuina = is_genuine(similitud, threshold)
+        # con el puntaje ya obtenido, sin volver a llamar a la API.
+        genuina = is_genuine(puntaje, threshold)
 
         if genuina:
             st.success("✅ Las firmas son compatibles (clasificada como genuina).")
@@ -80,29 +105,31 @@ with tab_verificacion:
             st.error("❌ Las firmas no son compatibles (clasificada como falsificada).")
         if abs(threshold - result["threshold_aplicado"]) > 1e-9:
             st.info(
-                f"El umbral cambió de {result['threshold_aplicado']:.3f} (al verificar) a "
-                f"{threshold:.3f}: el veredicto se recalculó con la misma similitud."
+                f"El umbral cambió de {result['threshold_aplicado']:.2f} (al verificar) a "
+                f"{threshold:.2f}: el veredicto se recalculó con el mismo puntaje."
             )
 
-        col_sim, col_dist, col_thr = st.columns(3)
-        col_sim.metric("Similitud", f"{similitud:.4f}")
+        col_pun, col_sim, col_dist, col_thr = st.columns(4)
+        col_pun.metric("Puntaje normalizado", f"{puntaje:.2f}")
+        col_sim.metric("Similitud", f"{result['similitud']:.4f}")
         col_dist.metric("Distancia", f"{result['distancia']:.4f}")
-        col_thr.metric("Umbral aplicado", f"{threshold:.3f}")
+        col_thr.metric("Umbral", f"{threshold:.2f}")
 
         st.subheader("Posición del resultado")
-        st.altair_chart(gauge_chart(similitud, threshold), use_container_width=True)
+        if ref is not None:
+            dominio = score_domain(ref["genuine"], ref["skilled_forgery"], extra=(puntaje, threshold))
+        else:
+            dominio = None
+        st.altair_chart(gauge_chart(puntaje, threshold, domain=dominio), use_container_width=True)
 
         st.subheader("Comparación con la validación cruzada")
-        try:
-            ref = _referencia(st.session_state.token)
-        except Exception:
-            ref = None
+        if ref is None:
             st.caption("No se pudo cargar la referencia del Exp 9a; se omite el gráfico de distribución.")
-        if ref is not None:
+        else:
             genuine, skilled = ref["genuine"], ref["skilled_forgery"]
             far, frr = error_rates(genuine, skilled, threshold)
             st.altair_chart(
-                distribution_chart(genuine, skilled, threshold, result=similitud),
+                distribution_chart(genuine, skilled, threshold, result=puntaje),
                 use_container_width=True,
             )
             st.caption(error_rates_text(far, frr, threshold))
