@@ -1,4 +1,4 @@
-"""Genera los puntajes de referencia out-of-fold del Exp 8 para el backend/frontend.
+"""Genera los puntajes de referencia out-of-fold del Exp 9a para el backend/frontend.
 
 Reproduce los folds de `main.py` (semilla 42, KFold 5 por persona, mismos pares) y puntúa
 cada par de test con el modelo del fold que NO vio a esas personas. Conserva solo pares
@@ -30,7 +30,7 @@ from Model.src.model import SiameseResNet  # noqa: E402
 from Model.src.folds import fold_splits  # noqa: E402
 
 N_FOLDS = 5
-THRESHOLD_DEFAULT = 0.668
+THRESHOLD_DEFAULT = 0.710
 
 TRANSFORM = T.Compose([
     T.Resize((224, 224)),
@@ -61,7 +61,7 @@ def es_mismo_firmante(img1, img2):
 
 def main():
     default_base = os.path.join(ROOT, "Model", "firmas_normalizadas")
-    default_models = os.path.join(ROOT, "Model", "models", "Models")
+    default_models = os.path.join(ROOT, "Model", "models", "exp9")
     default_out = os.path.join(ROOT, "Backend", "app", "reference", "reference_scores.json")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--firmas-base", default=default_base)
@@ -101,7 +101,7 @@ def main():
 
     out = {
         "source": "Model/build_reference_scores.py (KFold 5, seed 42, pares de generar_pares)",
-        "model": "Exp 8 fold models (out-of-fold)",
+        "model": "Exp 9a fold models (out-of-fold)",
         "threshold_default": THRESHOLD_DEFAULT,
         "genuine": genuine,
         "skilled_forgery": skilled,
