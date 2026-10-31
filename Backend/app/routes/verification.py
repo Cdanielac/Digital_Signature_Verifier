@@ -1,6 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from app.core.dependencies import get_current_user
 from app.models.user import User
+from app.services.reference_service import get_reference_scores
 from app.services.verification_service import verify_signatures
 import traceback
 
@@ -29,3 +30,12 @@ async def verify(
         print("ERROR EN VERIFICACION:")
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/reference-scores")
+async def reference_scores(current_user: User = Depends(get_current_user)):
+    """Similitudes out-of-fold del Exp 8 (genuinas vs falsificaciones hábiles)."""
+    try:
+        return get_reference_scores()
+    except (FileNotFoundError, ValueError) as e:
+        raise HTTPException(status_code=503, detail=f"Referencia no disponible: {e}")

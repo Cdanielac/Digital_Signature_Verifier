@@ -284,3 +284,6 @@ experiments/
 # Artefactos de agentes / herramientas locales
 # ==================================
 .atl/
+
+# Excepción: datos de referencia del backend (Exp 8) versionados
+!Backend/app/reference/*.json
