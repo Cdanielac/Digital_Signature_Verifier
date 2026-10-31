@@ -4,12 +4,12 @@ El modelo de producción (entrenado por `train_final.py`) usa embeddings L2-norm
 por lo que la distancia euclídea está acotada en [0, 2]. Esto permite definir una
 similitud geométricamente significativa: similitud = 1 - dist/2 ∈ [0, 1].
 
-Threshold por defecto (0.668) calibrado a partir del 5-fold CV de Exp6:
-  - distancia óptima de corte: 0.6640 (media de los EER thresholds del CV)
-  - similitud equivalente: 1 - 0.6640/2 = 0.668
+Threshold por defecto (0.710) calibrado a partir del 5-fold CV del Exp 9a:
+  - distancia de corte: 0.5802 (media de los umbrales EER de los 5 folds)
+  - similitud equivalente: 1 - 0.5802/2 = 0.710
 
 El usuario puede ajustar el threshold en el frontend para hacer el sistema más estricto
-(threshold > 0.668) o más permisivo (threshold < 0.668).
+(threshold > 0.710) o más permisivo (threshold < 0.710).
 
 Antes de la inferencia, cada imagen pasa por `normalize_signature` para llevarla al mismo
 formato que el dataset de entrenamiento (ver app/services/preprocessing.py). La respuesta
@@ -35,9 +35,9 @@ transform = T.Compose([
     T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
 ])
 
-# Threshold de producción calibrado vía 5-fold CV (Exp6).
+# Threshold de producción calibrado vía 5-fold CV (Exp 9a).
 # Ver EXPERIMENTS.md y train_final.py para la derivación.
-DEFAULT_THRESHOLD = 0.668
+DEFAULT_THRESHOLD = 0.710
 
 
 def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_THRESHOLD) -> dict:

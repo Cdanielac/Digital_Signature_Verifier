@@ -105,7 +105,7 @@ class ErrorRatesTextTest(unittest.TestCase):
         self.assertIn("36,5 %", text)
         self.assertIn("21,2 %", text)
         self.assertIn("falsificaciones hábiles", text)
-        self.assertIn("validación cruzada del Exp 8", text)
+        self.assertIn("validación cruzada del Exp 9", text)
 
 
 if __name__ == "__main__":

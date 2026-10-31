@@ -222,5 +222,5 @@ def error_rates_text(far, frr, threshold):
     return (
         f"Con umbral {format_es(threshold)}: se aceptarían el {format_es(far * 100, 1)} % "
         f"de las falsificaciones hábiles y se rechazarían el {format_es(frr * 100, 1)} % "
-        "de las firmas genuinas (validación cruzada del Exp 8)."
+        "de las firmas genuinas (validación cruzada del Exp 9a)."
     )

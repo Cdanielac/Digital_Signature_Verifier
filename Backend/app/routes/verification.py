@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.services.reference_service import get_reference_scores
-from app.services.verification_service import verify_signatures
+from app.services.verification_service import DEFAULT_THRESHOLD, verify_signatures
 import traceback
 
 router = APIRouter(prefix="/verification", tags=["verification"])
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/verification", tags=["verification"])
 async def verify(
     file1: UploadFile = File(...),
     file2: UploadFile = File(...),
-    threshold: float = 0.668,
+    threshold: float = DEFAULT_THRESHOLD,
     current_user: User = Depends(get_current_user)
 ):
     try:
@@ -34,7 +34,7 @@ async def verify(
 
 @router.get("/reference-scores")
 async def reference_scores(current_user: User = Depends(get_current_user)):
-    """Similitudes out-of-fold del Exp 8 (genuinas vs falsificaciones hábiles)."""
+    """Similitudes out-of-fold del Exp 9a (genuinas vs falsificaciones hábiles)."""
     try:
         return get_reference_scores()
     except (FileNotFoundError, ValueError) as e:

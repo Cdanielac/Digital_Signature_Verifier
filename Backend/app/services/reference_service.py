@@ -1,4 +1,4 @@
-"""Servicio de puntajes de referencia (validación cruzada del Exp 8).
+"""Servicio de puntajes de referencia (validación cruzada del Exp 9a).
 
 Carga una sola vez el JSON generado por `Model/build_reference_scores.py`, con las
 similitudes out-of-fold de pares genuinos y de falsificaciones hábiles. El frontend las

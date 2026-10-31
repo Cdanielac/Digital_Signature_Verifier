@@ -35,14 +35,14 @@ with tab_verificacion:
     file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
     file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
 
-    # Threshold default 0.668 = punto óptimo del EER calibrado en 5-fold CV (Exp6).
+    # Threshold default 0.710 = punto óptimo del EER calibrado en 5-fold CV (Exp 9a).
     # Subir el slider hace al sistema más estricto (rechaza más firmas como falsas).
     # Bajar el slider hace al sistema más permisivo (acepta más firmas como genuinas).
     threshold = st.slider(
         "Umbral de similitud (default = punto EER óptimo)",
         min_value=0.0,
         max_value=1.0,
-        value=0.668,
+        value=0.710,
         step=0.001,
         format="%.3f",
         help="Threshold calibrado experimentalmente. Por encima → más estricto. Por debajo → más permisivo.",
@@ -97,7 +97,7 @@ with tab_verificacion:
             ref = _referencia(st.session_state.token)
         except Exception:
             ref = None
-            st.caption("No se pudo cargar la referencia del Exp 8; se omite el gráfico de distribución.")
+            st.caption("No se pudo cargar la referencia del Exp 9a; se omite el gráfico de distribución.")
         if ref is not None:
             genuine, skilled = ref["genuine"], ref["skilled_forgery"]
             far, frr = error_rates(genuine, skilled, threshold)

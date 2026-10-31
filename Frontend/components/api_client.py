@@ -15,7 +15,7 @@ def register(email, password):
     return resp.json()
 
 
-def verify(file1, file2, token, threshold: float = 0.668):
+def verify(file1, file2, token, threshold: float = 0.710):
     headers = {"Authorization": f"Bearer {token}"}
     files = {
         "file1": (file1.name, file1.getvalue(), "image/jpeg"),
@@ -32,7 +32,7 @@ def verify(file1, file2, token, threshold: float = 0.668):
 
 
 def get_reference_scores(token):
-    """Similitudes de referencia (CV del Exp 8). Lanza excepción si el backend falla."""
+    """Similitudes de referencia (CV del Exp 9a). Lanza excepción si el backend falla."""
     headers = {"Authorization": f"Bearer {token}"}
     resp = requests.get(f"{API_URL}/verification/reference-scores", headers=headers, timeout=10)
     resp.raise_for_status()
