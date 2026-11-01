@@ -28,7 +28,12 @@ Decision: user adopted Exp 9a on 2026-10-31.
 - [x] A4 App serves Exp 9a final model, threshold 0.710 (a5bd543). Route: inline.
       Tests: Backend 16 OK (new test_threshold, RED->GREEN), Frontend 23 OK.
 - [x] A5 reference_scores.json regenerated with Exp 9a fold models, correct folds (a89fb97).
-- [ ] A6 Re-validate the app normalizer on correct folds (previous numbers were leaky).
+- [x] A6 App normalizer re-validated on correct folds, Exp 9a fold models, identical pairs
+      (cohort = dataset images). Skilled-only per-fold AUC / pooled AUC / pooled EER; all-neg AUC / EER:
+      dataset+S-norm 0.8208 / 0.7948 / 0.2890; 0.8469 / 0.2383 (reference)
+      app+S-norm     0.8156 / 0.7927 / 0.2800; 0.8445 / 0.2375
+      celda4+S-norm  0.8159 / 0.7886 / 0.2925; 0.8419 / 0.2458 (no lighting correction)
+      Script: session scratchpad validate_normalizer.py. Route: inline.
 - [ ] A7 Thesis text: Exp 9 section, Table 10, Cap. 5, Resumen; fix leaky figures given
       earlier (skilled EER ~0.26 paragraph, FAR/FRR 36.5/21.2).
 
