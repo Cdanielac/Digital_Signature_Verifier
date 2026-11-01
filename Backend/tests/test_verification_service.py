@@ -79,6 +79,24 @@ class VerifySignaturesTest(unittest.TestCase):
         self.assertFalse(above["es_genuina"])
         self.assertTrue(below["es_genuina"])
 
+    def test_returns_three_way_verdict_and_zone(self):
+        png = _png_bytes()
+        with mock.patch.object(vs, "model", FakeModel()), mock.patch.object(vs, "cohort", COHORT):
+            res = vs.verify_signatures(png, png)
+        self.assertIn(res["veredicto"], ("genuina", "dudosa", "falsificada"))
+        self.assertEqual(res["tolerancia"], 0.10)
+        lo, hi = res["zona_duda"]
+        self.assertEqual((lo, hi), (round(lo, 4), round(hi, 4)))
+        self.assertAlmostEqual(lo, 1.53, places=2)
+        self.assertAlmostEqual(hi, 2.85, places=2)
+
+    def test_es_genuina_stays_binary_at_threshold(self):
+        png = _png_bytes()
+        with mock.patch.object(vs, "model", FakeModel()), mock.patch.object(vs, "cohort", COHORT):
+            res = vs.verify_signatures(png, png, threshold=0.5, tolerancia=0.2)
+        self.assertEqual(res["es_genuina"], bool(res["puntaje"] >= 0.5))
+        self.assertEqual(res["tolerancia"], 0.2)
+
     def test_missing_cohort_raises_clear_error(self):
         png = _png_bytes()
         with mock.patch.object(vs, "model", FakeModel()), mock.patch.object(vs, "cohort", None):

@@ -33,7 +33,8 @@ from PIL import Image
 
 from app.model_loader import cohort, device, model
 from app.services.preprocessing import normalize_signature
-from app.services.reference_service import load_reference_scores
+from app.services.decision import three_way_verdict
+from app.services.reference_service import get_doubt_zone, load_reference_scores
 from app.services.score_normalization import cohort_stats, similarity, snorm
 
 # Mismo preprocesamiento que el set de TEST en entrenamiento (sin augmentation).
@@ -46,6 +47,8 @@ transform = T.Compose([
 # Umbral de producción en unidades de S-norm (CV Exp 9a). Única fuente de verdad: el JSON
 # de referencia, para que backend y gráficos del frontend nunca diverjan.
 DEFAULT_THRESHOLD = float(load_reference_scores()["threshold_default"])
+# Tolerancia por defecto de la zona de duda (10 %): ver app/services/decision.py.
+DEFAULT_TOLERANCE = 0.10
 
 
 def score_pair(e1, e2, cohort_matrix) -> tuple:
@@ -58,7 +61,12 @@ def score_pair(e1, e2, cohort_matrix) -> tuple:
     return dist, sim, puntaje
 
 
-def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_THRESHOLD) -> dict:
+def verify_signatures(
+    bytes1: bytes,
+    bytes2: bytes,
+    threshold: float = DEFAULT_THRESHOLD,
+    tolerancia: float = DEFAULT_TOLERANCE,
+) -> dict:
     if model is None:
         raise RuntimeError(
             "Modelo no cargado. Verifica que Backend/app/weights/siamese_resnet_exp9_final.pth exista."
@@ -85,7 +93,9 @@ def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_T
 
     dist, sim, puntaje = score_pair(e1[0].cpu().numpy(), e2[0].cpu().numpy(), cohort)
     similitud = max(0.0, min(1.0, sim))  # solo informativa; la decisión usa el puntaje
-    es_genuina = bool(puntaje >= threshold)
+    es_genuina = bool(puntaje >= threshold)  # binario en el umbral (compatibilidad)
+    zona = get_doubt_zone(tolerancia)
+    veredicto = three_way_verdict(puntaje, zona, threshold)
 
     return {
         "distancia": round(dist, 4),
@@ -93,6 +103,9 @@ def verify_signatures(bytes1: bytes, bytes2: bytes, threshold: float = DEFAULT_T
         "puntaje": round(puntaje, 4),
         "threshold_aplicado": round(threshold, 4),
         "es_genuina": es_genuina,
+        "veredicto": veredicto,
+        "zona_duda": [round(zona[0], 4), round(zona[1], 4)] if zona else None,
+        "tolerancia": tolerancia,
         "imagen_normalizada_1": _to_png_base64(norm1),
         "imagen_normalizada_2": _to_png_base64(norm2),
     }

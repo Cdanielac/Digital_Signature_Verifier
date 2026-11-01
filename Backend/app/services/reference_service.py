@@ -42,3 +42,12 @@ def load_reference_scores(path: str = REFERENCE_PATH) -> dict:
 def get_reference_scores() -> dict:
     """Versión cacheada para el endpoint (el archivo no cambia en runtime)."""
     return load_reference_scores()
+
+
+@lru_cache(maxsize=16)
+def get_doubt_zone(tolerance: float):
+    """Zona de duda (lo, hi) o None para una tolerancia, calculada con la referencia (cacheada)."""
+    from app.services.decision import doubt_zone
+
+    ref = get_reference_scores()
+    return doubt_zone(ref["genuine"], ref["skilled_forgery"], tolerance)

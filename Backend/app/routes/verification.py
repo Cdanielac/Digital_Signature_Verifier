@@ -1,8 +1,8 @@
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Query
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.services.reference_service import get_reference_scores
-from app.services.verification_service import DEFAULT_THRESHOLD, verify_signatures
+from app.services.verification_service import DEFAULT_THRESHOLD, DEFAULT_TOLERANCE, verify_signatures
 import traceback
 
 router = APIRouter(prefix="/verification", tags=["verification"])
@@ -12,6 +12,8 @@ async def verify(
     file1: UploadFile = File(...),
     file2: UploadFile = File(...),
     threshold: float = DEFAULT_THRESHOLD,
+    # Tolerancia de la zona de duda: 0 < tolerancia < 0.5 (si no, 422).
+    tolerancia: float = Query(DEFAULT_TOLERANCE, gt=0.0, lt=0.5),
     current_user: User = Depends(get_current_user)
 ):
     try:
@@ -20,7 +22,7 @@ async def verify(
         bytes2 = await file2.read()
         
         # 2. Llamamos al servicio SIN "await", pasándole solo los bytes
-        result = verify_signatures(bytes1, bytes2, threshold)
+        result = verify_signatures(bytes1, bytes2, threshold, tolerancia)
         
         return {
             "usuario": current_user.email,
