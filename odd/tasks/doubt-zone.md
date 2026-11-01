@@ -21,11 +21,19 @@ Measured on CV reference (1125 genuine, 875 skilled):
 | 20 % | [1.91, 2.44) | 18 % / 18 % |
 
 ## Tasks
-- [ ] D1 Backend: pure doubt-zone + three-way verdict functions; API returns `veredicto`,
+- [x] D1 (349931b) Backend: pure doubt-zone + three-way verdict functions; API returns `veredicto`,
       `zona_duda` [lo, hi] and `tolerancia` (default 0.10, optional query param); keeps
       `es_genuina` (binary at threshold) for compatibility. Tests.
-- [ ] D2 Frontend: "Zona de duda" toggle (default on) + tolerance selector; when on, the
+- [x] D2 (5d4da20) Frontend: "Zona de duda" toggle (default on) + tolerance selector; when on, the
       verdict is three-way (amber banner for dudosa) and the threshold slider is not used;
       when off, current binary behavior with the slider. Gauge and distribution chart shade
       the zone. History "Veredicto" shows three values. Tests.
 Route: one delegated writer (writer trigger: backend + frontend, 6+ files).
+
+## Evidence
+- D1 (349931b): RED observed (missing app.services.decision, route accepted tolerancia=0); GREEN
+  Backend 40 tests OK. Oracle edges for 5/10/15/20 % match the real JSON. Direct call
+  persona26 genuina_01 vs falsa_03: puntaje 2.2005, veredicto dudosa, zona_duda [1.5314, 2.849].
+- D2 (5d4da20): RED observed (components.decision missing); GREEN Frontend 50 tests OK (incl. AppTest
+  smoke: 2.2005 -> Dudosa zone on / genuina zone off; 3.5 genuina; 1.0 falsificada; reference
+  failure -> binary fallback). Model tests 16 OK.
