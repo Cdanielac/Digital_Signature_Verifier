@@ -17,13 +17,13 @@ def register(email, password):
     return resp.json()
 
 
-def verify(file1, file2, token, threshold: float = FALLBACK_THRESHOLD):
+def verify(file1, file2, token, threshold: float = FALLBACK_THRESHOLD, tolerancia: float = 0.10):
     headers = {"Authorization": f"Bearer {token}"}
     files = {
         "file1": (file1.name, file1.getvalue(), "image/jpeg"),
         "file2": (file2.name, file2.getvalue(), "image/jpeg"),
     }
-    params = {"threshold": threshold}
+    params = {"threshold": threshold, "tolerancia": tolerancia}
     resp = requests.post(
         f"{API_URL}/verification/",
         files=files,

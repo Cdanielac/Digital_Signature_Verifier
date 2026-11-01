@@ -29,6 +29,9 @@ COLOR_GENUINA = "#2a78d6"
 COLOR_FALSIFICADA = "#eb6834"
 # Tinta neutra para umbral/resultado/etiquetas: contraste ~4:1 sobre fondo claro y oscuro.
 COLOR_TINTA = "#7d7c78"
+# Zona de duda: ámbar translúcido; además va rotulada ("Zona de duda"), no depende del color.
+COLOR_DUDA = "#e0a800"
+NOMBRE_ZONA = "Zona de duda"
 
 NOMBRE_GENUINA = "Firmas genuinas"
 NOMBRE_FALSIFICADA = "Falsificaciones hábiles"
@@ -108,11 +111,38 @@ def _escala_colores():
     )
 
 
-def distribution_chart(genuine, skilled, threshold, result=None, height=280):
+def _capas_zona(zone, dominio, y_etiqueta, y0=None, y1=None):
+    """Banda ámbar de la zona de duda con su rótulo centrado (y bordes discontinuos)."""
+    lo, hi = float(zone[0]), float(zone[1])
+    df = pd.DataFrame(
+        {"x0": [lo], "x1": [hi], "centro": [(lo + hi) / 2], "etiqueta": [NOMBRE_ZONA],
+         "rango": [f"[{format_es(lo, 2)}; {format_es(hi, 2)})"]}
+    )
+    eje = alt.Scale(domain=dominio, nice=False)
+    kw = {} if y0 is None else {"y": alt.value(y0), "y2": alt.value(y1)}
+    banda = (
+        alt.Chart(df)
+        .mark_rect(color=COLOR_DUDA, opacity=0.25)
+        .encode(
+            x=alt.X("x0:Q", scale=eje), x2="x1:Q",
+            tooltip=[alt.Tooltip("etiqueta:N", title="Zona"), alt.Tooltip("rango:N", title="Puntaje")],
+            **kw,
+        )
+    )
+    rotulo = (
+        alt.Chart(df)
+        .mark_text(color=COLOR_TINTA, fontSize=12, fontWeight="bold", baseline="top")
+        .encode(x=alt.X("centro:Q", scale=eje), y=alt.value(y_etiqueta), text="etiqueta:N")
+    )
+    return [banda, rotulo]
+
+
+def distribution_chart(genuine, skilled, threshold, result=None, height=280, zone=None):
     """Distribuciones de puntaje S-norm (densidad) de genuinas vs falsificaciones hábiles.
 
     Marca el umbral elegido (línea discontinua) y, si se indica, el resultado actual
-    (línea continua). El eje X toma su dominio de los datos.
+    (línea continua). El eje X toma su dominio de los datos. Con `zone` = (lo, hi) se
+    sombrea la zona de duda (rotulada) y se omite la línea de umbral, que ya no decide.
     """
     dominio = list(score_domain(genuine, skilled, extra=(threshold, result)))
     df = pd.DataFrame(
@@ -156,16 +186,18 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280):
         al_umb, dx_umb = ("left", 5) if frac <= 0.85 else ("right", -5)
 
     xr = alt.X("x:Q", scale=alt.Scale(domain=dominio, nice=False))
-    capas = [
-        area,
-        linea,
-        alt.Chart(umbral)
-        .mark_rule(color=COLOR_TINTA, strokeWidth=2, strokeDash=[6, 4])
-        .encode(x=xr),
-        alt.Chart(umbral)
-        .mark_text(align=al_umb, dx=dx_umb, baseline="top", color=COLOR_TINTA, fontSize=12)
-        .encode(x=xr, y=alt.value(4), text="etiqueta:N"),
-    ]
+    capas = [area, linea]
+    if zone is not None:
+        capas = _capas_zona(zone, dominio, y_etiqueta=4) + capas
+    else:
+        capas += [
+            alt.Chart(umbral)
+            .mark_rule(color=COLOR_TINTA, strokeWidth=2, strokeDash=[6, 4])
+            .encode(x=xr),
+            alt.Chart(umbral)
+            .mark_text(align=al_umb, dx=dx_umb, baseline="top", color=COLOR_TINTA, fontSize=12)
+            .encode(x=xr, y=alt.value(4), text="etiqueta:N"),
+        ]
     if result is not None:
         resultado = pd.DataFrame(
             {"x": [result], "etiqueta": [f"Resultado {format_es(result, 2)}"]}
@@ -184,25 +216,41 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280):
     return alt.layer(*capas).properties(height=height)
 
 
-def gauge_chart(puntaje, threshold, domain=None, height=90):
+def gauge_chart(puntaje, threshold, domain=None, height=90, zone=None):
     """Barra horizontal con dos zonas de decisión, marca de umbral y de resultado.
 
     `domain` es el rango del eje en unidades S-norm; si no se indica, abarca umbral y
-    resultado con un margen.
+    resultado con un margen. Con `zone` = (lo, hi) la barra tiene tres tramos (falsificada,
+    zona de duda rotulada, genuina) y se omite la marca de umbral, que ya no decide.
     """
     if domain is None:
         domain = score_domain([], [], extra=(puntaje, threshold, threshold - 2, threshold + 2))
     lo, hi = float(domain[0]), float(domain[1])
     dominio = [lo, hi]
     corte = min(max(float(threshold), lo), hi)
-    zonas = pd.DataFrame(
-        [
-            {"x0": lo, "x1": corte, "zona": "Falsificada"},
-            {"x0": corte, "x1": hi, "zona": "Genuina"},
-        ]
-    )
+    if zone is not None:
+        zlo = min(max(float(zone[0]), lo), hi)
+        zhi = min(max(float(zone[1]), lo), hi)
+        zonas = pd.DataFrame(
+            [
+                {"x0": lo, "x1": zlo, "zona": "Falsificada"},
+                {"x0": zlo, "x1": zhi, "zona": NOMBRE_ZONA},
+                {"x0": zhi, "x1": hi, "zona": "Genuina"},
+            ]
+        )
+        escala = alt.Scale(
+            domain=["Falsificada", NOMBRE_ZONA, "Genuina"],
+            range=[COLOR_FALSIFICADA, COLOR_DUDA, COLOR_GENUINA],
+        )
+    else:
+        zonas = pd.DataFrame(
+            [
+                {"x0": lo, "x1": corte, "zona": "Falsificada"},
+                {"x0": corte, "x1": hi, "zona": "Genuina"},
+            ]
+        )
+        escala = alt.Scale(domain=["Falsificada", "Genuina"], range=[COLOR_FALSIFICADA, COLOR_GENUINA])
     zonas["centro"] = (zonas["x0"] + zonas["x1"]) / 2
-    escala = alt.Scale(domain=["Falsificada", "Genuina"], range=[COLOR_FALSIFICADA, COLOR_GENUINA])
     eje_x = alt.Scale(domain=dominio, nice=False)
     y0, y1 = 34, height - 30  # banda de la barra (px); arriba quedan las etiquetas
 
@@ -221,6 +269,9 @@ def gauge_chart(puntaje, threshold, domain=None, height=90):
     capas = [barra]
     # Etiqueta de zona solo si la zona es lo bastante ancha para contenerla.
     zonas_texto = zonas[(zonas["x1"] - zonas["x0"]) >= 0.14 * (hi - lo)]
+    if zone is not None:  # la zona se rotula siempre, arriba de la barra
+        zonas_texto = zonas_texto[zonas_texto["zona"] != NOMBRE_ZONA]
+        capas += _capas_zona(zone, dominio, y_etiqueta=2)[1:]
     if len(zonas_texto):
         capas.append(
             alt.Chart(zonas_texto)
@@ -238,13 +289,16 @@ def gauge_chart(puntaje, threshold, domain=None, height=90):
         {"x": [puntaje], "etiqueta": [f"Resultado {format_es(puntaje, 2)}"]}
     )
     xr = alt.X("x:Q", scale=eje_x)
+    if zone is None:
+        capas += [
+            alt.Chart(umbral)
+            .mark_rule(color=COLOR_TINTA, strokeWidth=2, strokeDash=[5, 3])
+            .encode(x=xr, y=alt.value(y0 - 4), y2=alt.value(y1)),
+            alt.Chart(umbral)
+            .mark_text(align=al_umb, dx=dx_umb, baseline="top", color=COLOR_TINTA, fontSize=12)
+            .encode(x=xr, y=alt.value(2), text="etiqueta:N"),
+        ]
     capas += [
-        alt.Chart(umbral)
-        .mark_rule(color=COLOR_TINTA, strokeWidth=2, strokeDash=[5, 3])
-        .encode(x=xr, y=alt.value(y0 - 4), y2=alt.value(y1)),
-        alt.Chart(umbral)
-        .mark_text(align=al_umb, dx=dx_umb, baseline="top", color=COLOR_TINTA, fontSize=12)
-        .encode(x=xr, y=alt.value(2), text="etiqueta:N"),
         alt.Chart(resultado)
         .mark_point(shape="triangle-down", filled=True, size=150, color=COLOR_TINTA)
         .encode(x=xr, y=alt.value(y0 - 7)),

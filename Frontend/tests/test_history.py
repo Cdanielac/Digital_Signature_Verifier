@@ -34,6 +34,19 @@ class HistoryEntryTest(unittest.TestCase):
         entry = history_entry(res, "a", "b", datetime(2026, 1, 1))
         self.assertEqual(entry["Veredicto"], "Falsificada")
 
+    def test_three_way_verdict_and_tolerance(self):
+        entry = history_entry(RESULT, "a", "b", datetime(2026, 1, 1), veredicto="dudosa", tolerancia=0.10)
+        self.assertEqual(entry["Veredicto"], "Dudosa")
+        self.assertEqual(entry["Tolerancia"], "10 %")
+
+    def test_binary_mode_has_no_tolerance(self):
+        entry = history_entry(RESULT, "a", "b", datetime(2026, 1, 1))
+        self.assertEqual(entry["Tolerancia"], "—")
+
+    def test_tolerance_column_after_threshold(self):
+        cols = list(history_entry(RESULT, "a", "b", datetime(2026, 1, 1)))
+        self.assertEqual(cols.index("Tolerancia"), cols.index("Umbral") + 1)
+
     def test_entry_holds_no_image_data(self):
         res = dict(RESULT, imagen_normalizada_1="AAAA", imagen_normalizada_2="BBBB")
         entry = history_entry(res, "a", "b", datetime(2026, 1, 1))

@@ -156,3 +156,28 @@ class ErrorRatesTextTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ZoneChartsTest(unittest.TestCase):
+    ZONA = (1.53, 2.85)
+
+    def test_gauge_labels_zone_and_keeps_result(self):
+        spec = json.dumps(gauge_chart(2.2, 2.11, domain=(-1, 6), zone=self.ZONA).to_dict())
+        self.assertIn("Zona de duda", spec)
+        self.assertIn("Resultado 2,20", spec)
+
+    def test_gauge_without_zone_unchanged(self):
+        spec = json.dumps(gauge_chart(2.2, 2.11, domain=(-1, 6)).to_dict())
+        self.assertNotIn("Zona de duda", spec)
+        self.assertIn("Umbral 2,11", spec)
+
+    def test_distribution_labels_zone_and_keeps_result(self):
+        spec = json.dumps(distribution_chart(GENUINE, SKILLED, 2.11, result=2.2, zone=self.ZONA).to_dict())
+        self.assertIn("Zona de duda", spec)
+        self.assertIn("Resultado 2,20", spec)
+        self.assertNotIn("Umbral 2,11", spec)
+
+    def test_distribution_without_zone_unchanged(self):
+        spec = json.dumps(distribution_chart(GENUINE, SKILLED, 2.11, result=2.2).to_dict())
+        self.assertNotIn("Zona de duda", spec)
+        self.assertIn("Umbral 2,11", spec)

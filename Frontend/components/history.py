@@ -7,8 +7,21 @@ nunca imágenes ni datos de las firmas.
 from datetime import datetime
 
 
-def history_entry(result: dict, nombre1: str, nombre2: str, ahora: datetime) -> dict:
-    """Fila del historial a partir de la respuesta de la API (solo campos escalares)."""
+def history_entry(
+    result: dict,
+    nombre1: str,
+    nombre2: str,
+    ahora: datetime,
+    veredicto: str | None = None,
+    tolerancia: float | None = None,
+) -> dict:
+    """Fila del historial a partir de la respuesta de la API (solo campos escalares).
+
+    `veredicto` ('genuina' | 'dudosa' | 'falsificada') es el de la interfaz al verificar;
+    sin él se usa el binario de la API. `tolerancia` solo se informa con zona de duda activa.
+    """
+    if veredicto is None:
+        veredicto = "genuina" if result["es_genuina"] else "falsificada"
     return {
         "Hora": ahora.strftime("%H:%M:%S"),
         "Firma 1": nombre1,
@@ -17,5 +30,6 @@ def history_entry(result: dict, nombre1: str, nombre2: str, ahora: datetime) -> 
         "Similitud": result["similitud"],
         "Distancia": result["distancia"],
         "Umbral": result["threshold_aplicado"],
-        "Veredicto": "Genuina" if result["es_genuina"] else "Falsificada",
+        "Tolerancia": f"{tolerancia * 100:.0f} %" if tolerancia is not None else "—",
+        "Veredicto": veredicto.capitalize(),
     }
