@@ -12,9 +12,9 @@ class _Usuario:
     email = "t@t.com"
 
 
-def _servicio_falso(b1, b2, threshold=2.11, tolerancia=0.10):
-    return {"puntaje": 2.2005, "threshold_aplicado": threshold, "es_genuina": True,
-            "veredicto": "dudosa", "zona_duda": [1.5348, 2.8466], "tolerancia": tolerancia}
+def _servicio_falso(b1, b2, threshold=0.668, tolerancia=0.10):
+    return {"similitud": 0.7, "distancia": 0.6, "threshold_aplicado": threshold, "es_genuina": True,
+            "veredicto": "dudosa", "zona_duda": [0.6281, 0.7134], "tolerancia": tolerancia}
 
 
 class VerificationRouteTest(unittest.TestCase):
@@ -36,8 +36,14 @@ class VerificationRouteTest(unittest.TestCase):
         self.assertEqual(m.call_args.args[3] if len(m.call_args.args) > 3 else m.call_args.kwargs["tolerancia"], 0.10)
         body = resp.json()
         self.assertEqual(body["veredicto"], "dudosa")
-        self.assertEqual(body["zona_duda"], [1.5348, 2.8466])
+        self.assertEqual(body["zona_duda"], [0.6281, 0.7134])
         self.assertEqual(body["tolerancia"], 0.10)
+        self.assertNotIn("puntaje", body)
+        self.assertEqual(body["similitud"], 0.7)
+
+    def test_default_threshold_is_exp8(self):
+        resp, m = self._post()
+        self.assertEqual(resp.json()["threshold_aplicado"], 0.668)
 
     def test_custom_tolerance_is_forwarded(self):
         resp, _ = self._post(tolerancia=0.2)

@@ -5,9 +5,9 @@ from app.services.reference_service import load_reference_scores
 
 
 class DoubtZoneOracleTest(unittest.TestCase):
-    """Bordes esperados sobre la referencia real (CV Exp 9a)."""
+    """Bordes esperados sobre la referencia real (CV Exp 8, similitud cruda)."""
 
-    ORACULOS = {0.05: (1.17, 3.30), 0.10: (1.53, 2.85), 0.15: (1.76, 2.63), 0.20: (1.91, 2.44)}
+    ORACULOS = {0.05: (0.61, 0.73), 0.10: (0.63, 0.71), 0.15: (0.64, 0.70), 0.20: (0.65, 0.69)}
 
     def test_edges_per_tolerance(self):
         ref = load_reference_scores()
