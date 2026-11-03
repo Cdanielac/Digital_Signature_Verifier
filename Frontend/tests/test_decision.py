@@ -21,7 +21,7 @@ with open(REF_PATH, encoding="utf-8") as f:
 class ZoneOracleTest(unittest.TestCase):
     """Mismos bordes que el backend, sobre la referencia real."""
 
-    ORACULOS = {0.05: (1.17, 3.30), 0.10: (1.53, 2.85), 0.15: (1.76, 2.63), 0.20: (1.91, 2.44)}
+    ORACULOS = {0.05: (0.61, 0.73), 0.10: (0.63, 0.71), 0.15: (0.64, 0.70), 0.20: (0.65, 0.69)}
 
     def test_edges_per_tolerance(self):
         for tol, (lo, hi) in self.ORACULOS.items():
@@ -35,21 +35,21 @@ class ZoneOracleTest(unittest.TestCase):
         zona = doubt_zone(REF["genuine"], REF["skilled_forgery"], 0.10)
         gen, hab = zone_share(REF["genuine"], REF["skilled_forgery"], zona)
         self.assertAlmostEqual(gen, 0.45, delta=0.01)
-        self.assertAlmostEqual(hab, 0.41, delta=0.01)
+        self.assertAlmostEqual(hab, 0.51, delta=0.01)
 
 
 class VerdictTest(unittest.TestCase):
-    ZONA = (1.5, 2.8)
+    ZONA = (0.63, 0.71)
 
     def test_edges(self):
-        self.assertEqual(three_way_verdict(2.8, self.ZONA, 2.11), "genuina")
-        self.assertEqual(three_way_verdict(1.5, self.ZONA, 2.11), "dudosa")
-        self.assertEqual(three_way_verdict(1.4999, self.ZONA, 2.11), "falsificada")
+        self.assertEqual(three_way_verdict(0.71, self.ZONA, 0.668), "genuina")
+        self.assertEqual(three_way_verdict(0.63, self.ZONA, 0.668), "dudosa")
+        self.assertEqual(three_way_verdict(0.6299, self.ZONA, 0.668), "falsificada")
 
     def test_no_zone_is_binary(self):
-        self.assertIsNone(doubt_zone([5.0, 6.0], [0.0, 1.0], 0.10))
-        self.assertEqual(three_way_verdict(2.11, None, 2.11), "genuina")
-        self.assertEqual(three_way_verdict(2.0, None, 2.11), "falsificada")
+        self.assertIsNone(doubt_zone([0.8, 0.9], [0.1, 0.2], 0.10))
+        self.assertEqual(three_way_verdict(0.668, None, 0.668), "genuina")
+        self.assertEqual(three_way_verdict(0.667, None, 0.668), "falsificada")
 
     def test_labels(self):
         self.assertEqual(etiqueta_veredicto("dudosa"), "Dudosa")
@@ -59,10 +59,10 @@ class VerdictTest(unittest.TestCase):
 
 class ZoneTextTest(unittest.TestCase):
     def test_text_mentions_edges_tolerance_and_source(self):
-        txt = zone_text((1.5314, 2.849), 0.10, 0.45, 0.41)
-        self.assertIn("[1,53; 2,85)", txt)
+        txt = zone_text((0.6281, 0.7134), 0.10, 0.45, 0.41)
+        self.assertIn("[0,628; 0,713)", txt)
         self.assertIn("10 %", txt)
-        self.assertIn("Exp 9a", txt)
+        self.assertIn("Exp 8", txt)
         self.assertIn("45 %", txt)
         self.assertIn("41 %", txt)
 

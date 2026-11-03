@@ -1,10 +1,10 @@
 """Constructores puros de gráficos (Altair) para la página de verificación.
 
-No llaman a Streamlit: reciben listas de puntajes S-norm y devuelven objetos Altair, de
-modo que se pueden probar con `chart.to_dict()`.
+No llaman a Streamlit: reciben listas de similitudes (Exp 8, escala 0-1) y devuelven
+objetos Altair, de modo que se pueden probar con `chart.to_dict()`.
 
-El puntaje S-norm no está acotado a [0, 1]: el dominio de los ejes sale de los datos de
-referencia (redondeado hacia afuera a enteros) ampliado para contener umbral y resultado.
+El dominio de los ejes sale de los datos de referencia (redondeado hacia afuera a múltiplos
+de 0.05) ampliado para contener umbral y resultado.
 
 Decisiones de diseño (guía dataviz):
 - Una entidad, un color: "genuina" = azul y "falsificación hábil" = naranja en ambos
@@ -35,22 +35,22 @@ NOMBRE_ZONA = "Zona de duda"
 
 NOMBRE_GENUINA = "Firmas genuinas"
 NOMBRE_FALSIFICADA = "Falsificaciones hábiles"
-TITULO_EJE = "Puntaje S-norm (más alto = más compatible)"
+TITULO_EJE = "Similitud (más alto = más compatible)"
 
 
-def is_genuine(puntaje: float, threshold: float) -> bool:
-    """Veredicto para un umbral dado: puntaje S-norm >= umbral => genuina."""
-    return puntaje >= threshold
+def is_genuine(similitud: float, threshold: float) -> bool:
+    """Veredicto para un umbral dado: similitud >= umbral => genuina."""
+    return similitud >= threshold
 
 
 def error_rates(genuine, skilled, threshold):
-    """Devuelve (FAR, FRR) para un umbral de puntaje S-norm.
+    """Devuelve (FAR, FRR) para un umbral de similitud.
 
-    FAR: fracción de falsificaciones hábiles con puntaje >= umbral (se aceptarían).
-    FRR: fracción de firmas genuinas con puntaje < umbral (se rechazarían).
+    FAR: fracción de falsificaciones hábiles con similitud >= umbral (se aceptarían).
+    FRR: fracción de firmas genuinas con similitud < umbral (se rechazarían).
     """
     if len(genuine) == 0 or len(skilled) == 0:
-        raise ValueError("Se necesitan puntajes genuinos y de falsificaciones hábiles")
+        raise ValueError("Se necesitan similituds genuinos y de falsificaciones hábiles")
     far = sum(1 for s in skilled if s >= threshold) / len(skilled)
     frr = sum(1 for g in genuine if g < threshold) / len(genuine)
     return far, frr
@@ -61,29 +61,22 @@ def format_es(value, decimals=3):
     return f"{value:.{decimals}f}".replace(".", ",")
 
 
+PASO_DOMINIO = 0.05
+
+
 def _afuera(lo, hi):
-    """Redondea hacia afuera a enteros, garantizando un rango no degenerado."""
-    lo, hi = float(math.floor(lo)), float(math.ceil(hi))
-    return (lo, hi) if hi > lo else (lo, lo + 1.0)
+    """Redondea hacia afuera a múltiplos de 0.05, garantizando un rango no degenerado."""
+    lo = round(math.floor(lo / PASO_DOMINIO + 1e-9) * PASO_DOMINIO, 2)
+    hi = round(math.ceil(hi / PASO_DOMINIO - 1e-9) * PASO_DOMINIO, 2)
+    return (lo, hi) if hi > lo else (lo, round(lo + PASO_DOMINIO, 2))
 
 
 def score_domain(genuine, skilled, extra=()):
-    """Dominio (mín, máx) de los ejes: datos + valores extra (umbral, resultado), a enteros."""
+    """Dominio (mín, máx) de los ejes: datos + valores extra (umbral, resultado), a múltiplos de 0.05."""
     values = [float(v) for v in list(genuine) + list(skilled) + list(extra) if v is not None]
     if not values:
         raise ValueError("No hay valores para calcular el dominio")
     return _afuera(min(values), max(values))
-
-
-def slider_range(genuine, skilled, include=()):
-    """Rango del slider: percentiles 1 y 99 de la referencia, redondeados hacia afuera.
-
-    `include` asegura que valores como el umbral por defecto queden dentro del rango.
-    """
-    data = np.array(list(genuine) + list(skilled), dtype=float)
-    p1, p99 = np.percentile(data, [1, 99])
-    extras = [float(v) for v in include if v is not None]
-    return _afuera(min([p1] + extras), max([p99] + extras))
 
 
 def _lados(valor, otro, domain):
@@ -116,7 +109,7 @@ def _capas_zona(zone, dominio, y_etiqueta, y0=None, y1=None):
     lo, hi = float(zone[0]), float(zone[1])
     df = pd.DataFrame(
         {"x0": [lo], "x1": [hi], "centro": [(lo + hi) / 2], "etiqueta": [NOMBRE_ZONA],
-         "rango": [f"[{format_es(lo, 2)}; {format_es(hi, 2)})"]}
+         "rango": [f"[{format_es(lo, 3)}; {format_es(hi, 3)})"]}
     )
     eje = alt.Scale(domain=dominio, nice=False)
     kw = {} if y0 is None else {"y": alt.value(y0), "y2": alt.value(y1)}
@@ -125,7 +118,7 @@ def _capas_zona(zone, dominio, y_etiqueta, y0=None, y1=None):
         .mark_rect(color=COLOR_DUDA, opacity=0.25)
         .encode(
             x=alt.X("x0:Q", scale=eje), x2="x1:Q",
-            tooltip=[alt.Tooltip("etiqueta:N", title="Zona"), alt.Tooltip("rango:N", title="Puntaje")],
+            tooltip=[alt.Tooltip("etiqueta:N", title="Zona"), alt.Tooltip("rango:N", title="Similitud")],
             **kw,
         )
     )
@@ -138,7 +131,7 @@ def _capas_zona(zone, dominio, y_etiqueta, y0=None, y1=None):
 
 
 def distribution_chart(genuine, skilled, threshold, result=None, height=280, zone=None):
-    """Distribuciones de puntaje S-norm (densidad) de genuinas vs falsificaciones hábiles.
+    """Distribuciones de similitud (densidad) de genuinas vs falsificaciones hábiles.
 
     Marca el umbral elegido (línea discontinua) y, si se indica, el resultado actual
     (línea continua). El eje X toma su dominio de los datos. Con `zone` = (lo, hi) se
@@ -146,10 +139,10 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
     """
     dominio = list(score_domain(genuine, skilled, extra=(threshold, result)))
     df = pd.DataFrame(
-        [{"Clase": NOMBRE_GENUINA, "puntaje": float(s)} for s in genuine]
-        + [{"Clase": NOMBRE_FALSIFICADA, "puntaje": float(s)} for s in skilled]
+        [{"Clase": NOMBRE_GENUINA, "similitud": float(s)} for s in genuine]
+        + [{"Clase": NOMBRE_FALSIFICADA, "similitud": float(s)} for s in skilled]
     )
-    x = alt.X("puntaje:Q", title=TITULO_EJE, scale=alt.Scale(domain=dominio, nice=False))
+    x = alt.X("similitud:Q", title=TITULO_EJE, scale=alt.Scale(domain=dominio, nice=False))
     color = alt.Color(
         "Clase:N",
         scale=_escala_colores(),
@@ -161,9 +154,9 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
         axis=alt.Axis(labels=False, ticks=False, grid=False),
     )
     base = alt.Chart(df).transform_density(
-        "puntaje",
+        "similitud",
         groupby=["Clase"],
-        as_=["puntaje", "densidad"],
+        as_=["similitud", "densidad"],
         extent=dominio,
         steps=200,
     )
@@ -174,11 +167,11 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
         color=color,
         tooltip=[
             alt.Tooltip("Clase:N"),
-            alt.Tooltip("puntaje:Q", title="Puntaje S-norm", format=".2f"),
+            alt.Tooltip("similitud:Q", title="Similitud", format=".3f"),
         ],
     )
 
-    umbral = pd.DataFrame({"x": [threshold], "etiqueta": [f"Umbral {format_es(threshold, 2)}"]})
+    umbral = pd.DataFrame({"x": [threshold], "etiqueta": [f"Umbral {format_es(threshold, 3)}"]})
     if result is not None:
         (al_res, dx_res), (al_umb, dx_umb) = _lados(result, threshold, dominio)
     else:
@@ -200,7 +193,7 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
         ]
     if result is not None:
         resultado = pd.DataFrame(
-            {"x": [result], "etiqueta": [f"Resultado {format_es(result, 2)}"]}
+            {"x": [result], "etiqueta": [f"Resultado {format_es(result, 3)}"]}
         )
         capas.append(
             alt.Chart(resultado).mark_rule(color=COLOR_TINTA, strokeWidth=3).encode(x=xr)
@@ -216,15 +209,15 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
     return alt.layer(*capas).properties(height=height)
 
 
-def gauge_chart(puntaje, threshold, domain=None, height=90, zone=None):
+def gauge_chart(similitud, threshold, domain=None, height=90, zone=None):
     """Barra horizontal con dos zonas de decisión, marca de umbral y de resultado.
 
-    `domain` es el rango del eje en unidades S-norm; si no se indica, abarca umbral y
+    `domain` es el rango del eje en unidades de similitud; si no se indica, abarca umbral y
     resultado con un margen. Con `zone` = (lo, hi) la barra tiene tres tramos (falsificada,
     zona de duda rotulada, genuina) y se omite la marca de umbral, que ya no decide.
     """
     if domain is None:
-        domain = score_domain([], [], extra=(puntaje, threshold, threshold - 2, threshold + 2))
+        domain = score_domain([], [], extra=(similitud, threshold, threshold - 0.2, threshold + 0.2))
     lo, hi = float(domain[0]), float(domain[1])
     dominio = [lo, hi]
     corte = min(max(float(threshold), lo), hi)
@@ -258,7 +251,7 @@ def gauge_chart(puntaje, threshold, domain=None, height=90, zone=None):
         alt.Chart(zonas)
         .mark_rect(opacity=0.35)
         .encode(
-            x=alt.X("x0:Q", scale=eje_x, title="Puntaje S-norm"),
+            x=alt.X("x0:Q", scale=eje_x, title="Similitud"),
             x2="x1:Q",
             y=alt.value(y0),
             y2=alt.value(y1),
@@ -283,10 +276,10 @@ def gauge_chart(puntaje, threshold, domain=None, height=90, zone=None):
             )
         )
 
-    (al_res, dx_res), (al_umb, dx_umb) = _lados(puntaje, threshold, dominio)
-    umbral = pd.DataFrame({"x": [threshold], "etiqueta": [f"Umbral {format_es(threshold, 2)}"]})
+    (al_res, dx_res), (al_umb, dx_umb) = _lados(similitud, threshold, dominio)
+    umbral = pd.DataFrame({"x": [threshold], "etiqueta": [f"Umbral {format_es(threshold, 3)}"]})
     resultado = pd.DataFrame(
-        {"x": [puntaje], "etiqueta": [f"Resultado {format_es(puntaje, 2)}"]}
+        {"x": [similitud], "etiqueta": [f"Resultado {format_es(similitud, 3)}"]}
     )
     xr = alt.X("x:Q", scale=eje_x)
     if zone is None:
@@ -315,7 +308,7 @@ def gauge_chart(puntaje, threshold, domain=None, height=90, zone=None):
 def error_rates_text(far, frr, threshold):
     """Frase con FAR/FRR (en %) para el umbral elegido, con su origen."""
     return (
-        f"Con umbral {format_es(threshold, 2)}: se aceptarían el {format_es(far * 100, 1)} % "
+        f"Con umbral {format_es(threshold, 3)}: se aceptarían el {format_es(far * 100, 1)} % "
         f"de las falsificaciones hábiles y se rechazarían el {format_es(frr * 100, 1)} % "
-        "de las firmas genuinas (validación cruzada del Exp 9a)."
+        "de las firmas genuinas (validación cruzada del Exp 8)."
     )

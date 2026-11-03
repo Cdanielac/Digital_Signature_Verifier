@@ -14,7 +14,6 @@ from components.charts import (
     format_es,
     gauge_chart,
     score_domain,
-    slider_range,
 )
 from components.decision import (
     TOLERANCIA_DEFECTO,
@@ -47,31 +46,27 @@ st.session_state.setdefault("history", [])
 
 tab_verificacion, tab_historial = st.tabs(["Verificación", "Historial"])
 
-# Referencia S-norm (CV Exp 9a): define el rango y el valor por defecto del slider.
+# Referencia de la validación cruzada del Exp 8 (similitud cruda): da el valor por defecto
+# del slider (0.668). Sin ella se usa la constante de respaldo.
 try:
     ref = _referencia(st.session_state.token)
 except Exception:
     ref = None
-if ref is not None:
-    umbral_defecto = float(ref["threshold_default"])
-    rango_min, rango_max = slider_range(ref["genuine"], ref["skilled_forgery"], include=(umbral_defecto,))
-else:
-    umbral_defecto = FALLBACK_THRESHOLD
-    rango_min, rango_max = -1.0, 6.0
+umbral_defecto = float(ref["threshold_default"]) if ref is not None else FALLBACK_THRESHOLD
 
 with tab_verificacion:
     file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
     file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
 
     # Zona de duda: veredicto de tres vías (genuina / dudosa / falsificada). Se recalcula
-    # localmente desde la referencia del Exp 9a; sin ella se vuelve al veredicto binario.
+    # localmente desde la referencia del Exp 8; sin ella se vuelve al veredicto binario.
     col_zona, col_tol = st.columns(2)
     usar_zona = col_zona.toggle(
         "Zona de duda",
         value=True,
         key="zona_duda",
         help=(
-            "Los puntajes intermedios, donde se solapan las firmas genuinas y las "
+            "Las similitudes intermedias, donde se solapan las firmas genuinas y las "
             "falsificaciones hábiles, se marcan como dudosos en lugar de forzar una respuesta."
         ),
     )
@@ -94,7 +89,7 @@ with tab_verificacion:
             if zona is None:
                 st.caption("Zona de duda no disponible (las distribuciones no se solapan): se usa el veredicto binario.")
 
-    # Umbral por defecto = media de los umbrales EER de S-norm en 5-fold CV (Exp 9a).
+    # Umbral por defecto = 0.668 (tesis, Exp 8, punto EER de la validación cruzada de 5 folds).
     # Subir el slider hace al sistema más estricto (rechaza más firmas como falsas).
     # Bajar el slider hace al sistema más permisivo (acepta más firmas como genuinas).
     if zona is not None:
@@ -102,24 +97,23 @@ with tab_verificacion:
         threshold = umbral_defecto
     else:
         threshold = st.slider(
-            "Umbral del puntaje normalizado (S-norm)",
-            min_value=rango_min,
-            max_value=rango_max,
+            "Umbral de similitud",
+            min_value=0.0,
+            max_value=1.0,
             value=umbral_defecto,
-            step=0.01,
-            format="%.2f",
+            step=0.001,
+            format="%.3f",
             help=(
-                "S-norm expresa cuánto se parecen las dos firmas respecto de cómo se parece cada "
-                "una a una cohorte de firmas genuinas (en desvíos estándar). Es el puntaje con el "
-                "que se decide. Por defecto = punto EER de la validación cruzada. "
-                "Por encima → más estricto. Por debajo → más permisivo."
+                "Similitud entre las dos firmas (1 - distancia / 2, entre 0 y 1). Es el valor con "
+                "el que se decide. Por defecto = 0,668, punto EER de la validación cruzada del "
+                "Exp 8. Por encima → más estricto. Por debajo → más permisivo."
             ),
         )
 
     if file1 and file2 and st.button("Verificar"):
         result = verify(file1, file2, st.session_state.token, threshold, tolerancia)
 
-        if "puntaje" not in result:
+        if "similitud" not in result:
             # Sin st.stop(): cortar el script dejaría vacía la pestaña del historial.
             st.session_state.last_result = None
             st.error(f"❌ Error en la verificación: {result.get('detail', result)}")
@@ -132,7 +126,7 @@ with tab_verificacion:
                 "bytes1": file1.getvalue(),
                 "bytes2": file2.getvalue(),
             }
-            veredicto_hist = three_way_verdict(result["puntaje"], zona, threshold)
+            veredicto_hist = three_way_verdict(result["similitud"], zona, threshold)
             st.session_state.history.append(
                 history_entry(
                     result, file1.name, file2.name, datetime.now(),
@@ -144,16 +138,16 @@ with tab_verificacion:
     last = st.session_state.last_result
     if last is not None:
         result = last["result"]
-        puntaje = result["puntaje"]
+        similitud = result["similitud"]
         # El slider puede haber cambiado tras verificar: el veredicto se recalcula localmente
-        # con el puntaje ya obtenido, sin volver a llamar a la API.
-        veredicto = three_way_verdict(puntaje, zona, threshold)
+        # con la similitud ya obtenida, sin volver a llamar a la API.
+        veredicto = three_way_verdict(similitud, zona, threshold)
 
         if veredicto == "genuina":
             st.success("✅ Las firmas son compatibles (clasificada como genuina).")
         elif veredicto == "dudosa":
             st.warning(
-                "⚠️ Dudosa: requiere revisión pericial. El puntaje cae en la zona donde se "
+                "⚠️ Dudosa: requiere revisión pericial. La similitud cae en la zona donde se "
                 "solapan las firmas genuinas y las falsificaciones hábiles, por lo que el "
                 "sistema no puede decidir con la tolerancia elegida."
             )
@@ -161,33 +155,32 @@ with tab_verificacion:
             st.error("❌ Las firmas no son compatibles (clasificada como falsificada).")
         if zona is None and abs(threshold - result["threshold_aplicado"]) > 1e-9:
             st.info(
-                f"El umbral cambió de {result['threshold_aplicado']:.2f} (al verificar) a "
-                f"{threshold:.2f}: el veredicto se recalculó con el mismo puntaje."
+                f"El umbral cambió de {result['threshold_aplicado']:.3f} (al verificar) a "
+                f"{threshold:.3f}: el veredicto se recalculó con la misma similitud."
             )
 
-        col_pun, col_sim, col_dist, col_thr = st.columns(4)
-        col_pun.metric("Puntaje normalizado", f"{puntaje:.2f}")
-        col_sim.metric("Similitud", f"{result['similitud']:.4f}")
-        col_dist.metric("Distancia", f"{result['distancia']:.4f}")
+        col_sim, col_dist, col_thr = st.columns(3)
+        col_sim.metric("Similitud", f"{similitud:.3f}")
+        col_dist.metric("Distancia", f"{result['distancia']:.3f}")
         if zona is not None:
-            col_thr.metric("Zona de duda", f"[{format_es(zona[0], 2)}; {format_es(zona[1], 2)})")
+            col_thr.metric("Zona de duda", f"[{format_es(zona[0], 3)}; {format_es(zona[1], 3)})")
         else:
-            col_thr.metric("Umbral", f"{threshold:.2f}")
+            col_thr.metric("Umbral", f"{threshold:.3f}")
 
         st.subheader("Posición del resultado")
         if ref is not None:
-            dominio = score_domain(ref["genuine"], ref["skilled_forgery"], extra=(puntaje, threshold))
+            dominio = score_domain(ref["genuine"], ref["skilled_forgery"], extra=(similitud, threshold))
         else:
             dominio = None
-        st.altair_chart(gauge_chart(puntaje, threshold, domain=dominio, zone=zona), use_container_width=True)
+        st.altair_chart(gauge_chart(similitud, threshold, domain=dominio, zone=zona), use_container_width=True)
 
         st.subheader("Comparación con la validación cruzada")
         if ref is None:
-            st.caption("No se pudo cargar la referencia del Exp 9a; se omite el gráfico de distribución.")
+            st.caption("No se pudo cargar la referencia del Exp 8; se omite el gráfico de distribución.")
         else:
             genuine, skilled = ref["genuine"], ref["skilled_forgery"]
             st.altair_chart(
-                distribution_chart(genuine, skilled, threshold, result=puntaje, zone=zona),
+                distribution_chart(genuine, skilled, threshold, result=similitud, zone=zona),
                 use_container_width=True,
             )
             if zona is not None:

@@ -26,7 +26,6 @@ def history_entry(
         "Hora": ahora.strftime("%H:%M:%S"),
         "Firma 1": nombre1,
         "Firma 2": nombre2,
-        "Puntaje": result["puntaje"],
         "Similitud": result["similitud"],
         "Distancia": result["distancia"],
         "Umbral": result["threshold_aplicado"],

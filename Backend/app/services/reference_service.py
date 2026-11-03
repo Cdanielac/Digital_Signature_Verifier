@@ -1,4 +1,4 @@
-"""Servicio de puntajes de referencia (validación cruzada del Exp 8, similitud cruda).
+"""Servicio de similitudes de referencia (validación cruzada del Exp 8, similitud cruda).
 
 Carga una sola vez el JSON generado por `Model/build_reference_scores.py`, con las similitudes
 out-of-fold de pares genuinos y de falsificaciones hábiles (más el umbral por defecto). El frontend los usa para situar el resultado de una
