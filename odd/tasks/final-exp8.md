@@ -25,7 +25,11 @@ correction), charts, history tab, doubt zone logic, Exp 9 training flags and
 ## Tasks
 - [x] F0 Preserve Exp 9 work: rename branch to `feature/exp9-snorm`, tag
       `exp9-snorm-preliminar`, create `feature/final-exp8`. Route: inline.
-- [ ] F1 Reference script (raw similarity, Exp 8 fold models) + JSON. Route: delegated writer.
-- [ ] F2 Backend on Exp 8 raw similarity + doubt zone. Route: delegated writer.
-- [ ] F3 Frontend in similarity units. Route: delegated writer.
-- [ ] F4 EXPERIMENTS.md Exp 9 preliminary section. Route: delegated writer.
+- [x] F1 Reference script (raw similarity, Exp 8 fold models) + JSON. Route: delegated writer.
+      Commit a0cb7e6. RED: ModuleNotFoundError build_reference_scores; GREEN 18 Model tests. Oracles: per-fold skilled AUC mean 0.7994, overall 0.8471; pooled skilled AUC 0.7748 / EER 0.2956; FAR 0.3257 / FRR 0.2729 at 0.668; zone 10 % [0.628, 0.713).
+- [x] F2 Backend on Exp 8 raw similarity + doubt zone. Route: delegated writer.
+      Commit 52e23e5. RED: 1 failure + 5 errors in Backend tests; GREEN 34 tests. persona26 check: genuina_01 vs falsa_03 sim 0.6867 dudosa; genuina_02 vs genuina_05 sim 0.7073 dudosa (zone [0.6282, 0.7126]).
+- [x] F3 Frontend in similarity units. Route: delegated writer.
+      Commit 763a5d7. RED: 20 failures + 7 errors; GREEN 51 tests incl. AppTest (0.70 zone on -> dudosa, 0.80 genuina, 0.55 falsificada, 0.67 zone off -> genuina).
+- [x] F4 EXPERIMENTS.md Exp 9 preliminary section. Route: delegated writer.
+      Commit 8348e5d.
