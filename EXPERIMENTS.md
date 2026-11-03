@@ -339,12 +339,76 @@ distinto) y se recalibra el umbral con los thresholds EER del comparador.
 `Model/src/transforms.py::PadToSquare`); de lo contrario habría un desajuste
 entrenamiento/producción.
 
-### Resultados (a completar)
+### Resultados (9a vs Exp 8)
+
+Pares de test idénticos por fold (`compare_experiments.py`, salida en
+`Model/models/exp9/comparacion_exp9a.txt`). Media de 5 folds; el 9b no se corrió.
 
 | Variante | AUC global | EER global | AUC skilled-only | EER skilled-only | Umbral EER (similitud) |
 |----------|-----------|-----------|------------------|------------------|------------------------|
-| Exp 8 (referencia) | | | | | |
-| 9a `--all-skilled` | | | | | |
-| 9b `--all-skilled --pad-square` | | | | | |
+| Exp 8 (referencia) | 0.8470 | 0.2282 | 0.7994 | 0.2676 | 0.667 ± 0.025 |
+| 9a `--all-skilled` | 0.8608 | 0.2087 | 0.8163 | 0.2525 | 0.710 ± 0.048 |
+| 9b `--all-skilled --pad-square` | no realizado | | | | |
 
-Decisión: _pendiente_
+- Delta 9a − Exp 8: AUC global +0.0138; AUC skilled-only +0.0169.
+- El AUC global mejora en 4 de los 5 folds (el fold 5 empeora: 0.8526 → 0.8468).
+- Se cumple el criterio de adopción en promedio, pero el umbral EER se corre y se vuelve
+  más inestable (±0.048 contra ±0.025): la similitud cruda de 9a no es comparable entre
+  folds con un único umbral.
+
+### Estado: preliminar, no adoptado
+
+**Decisión (2026-11-03):** la tesis y el prototipo cierran con el **Exp 8** (similitud
+cruda, umbral 0.668, con zona de duda). El Exp 9a se documenta como resultado
+preliminar y línea de trabajo futuro.
+
+**Evaluación con un único umbral (pooled).** Al juntar los pares out-of-fold de los 5
+folds y evaluar con un solo umbral, que es lo que hace el sistema en producción, la
+mejora por fold del 9a desaparece con la similitud cruda:
+
+| Puntaje | AUC skilled-only (pooled) | EER skilled-only (pooled) |
+|---------|---------------------------|---------------------------|
+| Exp 8, similitud cruda | 0.775 | 0.296 |
+| Exp 9a, similitud cruda | 0.743 | 0.317 |
+| Exp 9a + S-norm | 0.795 | 0.289 |
+
+**S-norm.** Normalización de puntaje respecto de una cohorte C de firmas genuinas
+conocidas (en la validación cruzada, las de las personas de entrenamiento de cada fold;
+en producción, las 250 genuinas del dataset):
+
+```
+sim(a, b)    = 1 - ||e_a - e_b|| / 2             (embeddings L2-normalizados)
+mu_x, sd_x   = media y desvío de sim(x, c) para c en C
+S-norm(a, b) = 0.5 * [ (sim - mu_b) / sd_b + (sim - mu_a) / sd_a ]
+```
+
+Compensa la escala distinta de cada modelo entrenado (el umbral EER varía entre folds)
+y es lo que permite que el 9a supere al Exp 8 con un único umbral.
+
+**Por qué no se adopta.**
+
+1. La cohorte, el umbral S-norm y las métricas se calibraron y evaluaron sobre los
+   mismos 5 folds, sin un conjunto held-out independiente: la mejora pooled es
+   optimista.
+2. El modelo final del 9a se entrenó sin conservar el log de entrenamiento, por lo que
+   no hay evidencia de su curva de aprendizaje ni del epoch elegido.
+3. Para usarlo en producción se requiere distribuir la cohorte (plantillas biométricas
+   de las 250 firmas), que no se versiona.
+
+**Bug de nombres de folds (corregido).** Los folds del Exp 8 se armaron con carpetas
+`persona1 … persona25`, ordenadas alfabéticamente (`persona1, persona10, …, persona2`).
+Con las carpetas renombradas a `persona01 … persona25`, un `sorted()` directo cambia el
+orden y `KFold` asigna otras personas de test: parte de ellas habrían sido vistas en
+entrenamiento del modelo del fold. `Model/src/folds.py` ordena siempre con la clave sin
+ceros, de modo que los folds no dependen del nombre de las carpetas. Todos los scripts
+(`build_reference_scores.py`, `compare_experiments.py`) usan `fold_splits`.
+
+**Dónde retomar.**
+
+- Rama `feature/exp9-snorm` y tag `exp9-snorm-preliminar`: backend con S-norm,
+  `Model/build_snorm_assets.py` (genera referencia y cohorte) y frontend en unidades
+  S-norm.
+- Modelos: `Model/models/exp9` (por fold y final), copia en Drive; están en
+  `.gitignore`.
+- Para cerrar el tema haría falta un conjunto de personas held-out para calibrar y
+  evaluar S-norm por separado, y reentrenar el modelo final guardando su log.
