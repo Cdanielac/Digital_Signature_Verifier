@@ -52,14 +52,20 @@ def _run(at, ref=REF):
     return at
 
 
+def _card(at):
+    cards = [m.value for m in at.markdown if 'role="status"' in m.value]
+    assert len(cards) == 1, cards
+    return cards[0]
+
+
 class VerificationPageTest(unittest.TestCase):
     def test_doubtful_with_zone_on(self):
         # Zona de duda al 10 % calculada de la referencia: [0.628, 0.713).
         at = _run(_app(0.70))
-        self.assertEqual(len(at.warning), 1)
-        self.assertIn("Dudosa", at.warning[0].value)
-        self.assertEqual(len(at.success), 0)
-        self.assertEqual(len(at.error), 0)
+        card = _card(at)
+        self.assertIn("Requiere revisión pericial", card)
+        self.assertIn("Zona de duda: [0,628; 0,713)", card)
+        self.assertEqual(len(at.warning), 0)
 
     def test_genuine_at_threshold_with_zone_off(self):
         at = _app(0.67)
@@ -67,9 +73,8 @@ class VerificationPageTest(unittest.TestCase):
         at = _run(at)
         at.toggle(key="zona_duda").set_value(False)
         at = _run(at)
-        self.assertEqual(len(at.success), 1)
-        self.assertIn("genuina", at.success[0].value)
-        self.assertEqual(len(at.warning), 0)
+        self.assertIn("Las firmas coinciden", _card(at))
+        self.assertIn("Umbral aplicado: 0,668", _card(at))
 
     def test_slider_is_in_similarity_units(self):
         at = _app(0.67)
@@ -84,25 +89,22 @@ class VerificationPageTest(unittest.TestCase):
 
     def test_high_similarity_is_genuine(self):
         at = _run(_app(0.80))
-        self.assertEqual(len(at.success), 1)
-        self.assertIn("genuina", at.success[0].value)
+        self.assertIn("Las firmas coinciden", _card(at))
 
     def test_low_similarity_is_forged(self):
         at = _run(_app(0.55))
-        self.assertEqual(len(at.error), 1)
-        self.assertIn("falsificada", at.error[0].value)
+        self.assertIn("Las firmas no coinciden", _card(at))
 
-    def test_metrics_have_no_puntaje(self):
-        at = _run(_app(0.80))
-        labels = [m.label for m in at.metric]
-        self.assertIn("Similitud", labels)
-        self.assertIn("Distancia", labels)
-        self.assertNotIn("Puntaje normalizado", labels)
+    def test_card_shows_similarity_and_distance(self):
+        card = _card(_run(_app(0.80)))
+        self.assertIn("Índice de similitud", card)
+        self.assertIn("0,800", card)
+        self.assertIn("Distancia: 0,400", card)
+        self.assertNotIn("Puntaje normalizado", card)
 
     def test_reference_failure_falls_back_to_binary(self):
         at = _run(_app(0.70), ref=None)
-        self.assertEqual(len(at.warning), 0)
-        self.assertEqual(len(at.success), 1)  # 0.70 >= 0.668 en binario
+        self.assertIn("Las firmas coinciden", _card(at))  # 0.70 >= 0.668 en binario
         self.assertTrue(any("no disponible" in c.value for c in at.caption))
 
 

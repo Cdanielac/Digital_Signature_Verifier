@@ -26,6 +26,8 @@ from components.decision import (
 )
 from components.history import history_entry
 from components.overlay import LEYENDA, build_overlay
+from components.result_card import result_card_html
+from components.upload_preview import file_name_html, preview_html
 
 setup_page()
 render_header()
@@ -41,6 +43,23 @@ render_hero(
 def _referencia(token):
     # Si falla lanza excepción (así no se cachea el error); se captura al usarla.
     return get_reference_scores(token)
+
+
+def _upload_card(number, title):
+    """Tarjeta de carga: el uploader es la zona de arrastre y, al cargar, muestra la vista previa."""
+    step_title(number, title)
+    uploaded = st.file_uploader(
+        f"Subir {title.lower()}", type=["jpg", "jpeg", "png"], label_visibility="collapsed",
+        key=f"uploader_{number}",
+    )
+    if uploaded is not None:
+        preview = preview_html(uploaded.getvalue())
+        if preview is None:
+            st.caption("No se pudo mostrar la vista previa de esta imagen.")
+        else:
+            st.markdown(preview, unsafe_allow_html=True)
+        st.markdown(file_name_html(uploaded.name), unsafe_allow_html=True)
+    return uploaded
 
 
 if "token" not in st.session_state or st.session_state.token is None:
@@ -64,12 +83,10 @@ umbral_defecto = float(ref["threshold_default"]) if ref is not None else FALLBAC
 
 with tab_verificacion:
     col_up1, col_up2 = st.columns(2)
-    with col_up1.container(border=True):
-        step_title(1, "Firma de referencia")
-        file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
-    with col_up2.container(border=True):
-        step_title(2, "Firma a verificar")
-        file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
+    with col_up1.container(border=True, key="upload_card_1"):
+        file1 = _upload_card(1, "Firma de referencia")
+    with col_up2.container(border=True, key="upload_card_2"):
+        file2 = _upload_card(2, "Firma a verificar")
 
     # Zona de duda: veredicto de tres vías (genuina / dudosa / falsificada). Se recalcula
     # localmente desde la referencia del Exp 8; sin ella se vuelve al veredicto binario.
@@ -156,29 +173,15 @@ with tab_verificacion:
         # con la similitud ya obtenida, sin volver a llamar a la API.
         veredicto = three_way_verdict(similitud, zona, threshold)
 
-        if veredicto == "genuina":
-            st.success("✅ Las firmas son compatibles (clasificada como genuina).")
-        elif veredicto == "dudosa":
-            st.warning(
-                "⚠️ Dudosa: requiere revisión pericial. La similitud cae en la zona donde se "
-                "solapan las firmas genuinas y las falsificaciones hábiles, por lo que el "
-                "sistema no puede decidir con la tolerancia elegida."
-            )
-        else:
-            st.error("❌ Las firmas no son compatibles (clasificada como falsificada).")
+        st.markdown(
+            result_card_html(veredicto, similitud, result["distancia"], threshold, zona),
+            unsafe_allow_html=True,
+        )
         if zona is None and abs(threshold - result["threshold_aplicado"]) > 1e-9:
             st.info(
                 f"El umbral cambió de {result['threshold_aplicado']:.3f} (al verificar) a "
                 f"{threshold:.3f}: el veredicto se recalculó con la misma similitud."
             )
-
-        col_sim, col_dist, col_thr = st.columns(3)
-        col_sim.metric("Similitud", f"{similitud:.3f}")
-        col_dist.metric("Distancia", f"{result['distancia']:.3f}")
-        if zona is not None:
-            col_thr.metric("Zona de duda", f"[{format_es(zona[0], 3)}; {format_es(zona[1], 3)})")
-        else:
-            col_thr.metric("Umbral", f"{threshold:.3f}")
 
         st.subheader("Posición del resultado")
         if ref is not None:

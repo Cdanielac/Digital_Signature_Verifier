@@ -34,6 +34,8 @@ from `Frontend/` (`python -m unittest discover -s tests`). Baseline: 51 tests OK
 ## Tasks
 - [x] V1 Theme + logo + typography + header/footer + chart palette. Route: delegated writer
       (writer trigger: config, assets, home, verification, charts, tests = 2+ non-trivial files).
+- [x] V2 Compact upload cards with preview + result card matching the mockup. Route: delegated writer
+      (writer trigger: verification page + branding/result module + tests).
 
 ## Delivery
 Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
@@ -47,3 +49,10 @@ Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
   headingFont, codeFont, `[theme.sidebar]`, `[[theme.fontFaces]]`, `server.enableStaticServing`.
 - Manrope served locally (`static/fonts/`); IBM Plex Mono via Google Fonts URL with monospace fallback.
 - Commit: `feat(frontend): identidad visual Siamesa (paleta, tipografía y logo)` (see `git log`).
+
+## Evidence V2
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 62, FAILED (failures=6, errors=1):
+  missing `components.result_card`/`upload_preview`, AppTests still on st.success/warning/error.
+- GREEN: same command -> Ran 71 tests, OK (61 + 10 new; 6 AppTests rewritten to assert card content).
+- Cards: `st.container(border=True, key="upload_card_N")`, collapsed uploader label, PIL-decoded PNG
+  preview (200px box, object-fit contain) as data URI; file name escaped with `html.escape`.
