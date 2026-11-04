@@ -1,0 +1,97 @@
+"""Identidad visual "Siamesa": paleta, logo, cabecera y pie compartidos por las páginas.
+
+El tema base (colores, tipografía, radios) vive en `.streamlit/config.toml`; acá solo va lo
+que el tema no puede expresar. Todo el HTML es estático: nunca se interpola texto del usuario.
+"""
+
+import base64
+from pathlib import Path
+
+import streamlit as st
+
+NAVY = "#12233F"
+ACCENT = "#0E8C7F"
+ACCENT_TEXT = "#0B7468"  # acento sobre fondo claro (contraste AA)
+ACCENT_ON_NAVY = "#3FD1BE"
+INK_SECONDARY = "#4A5568"
+BORDER = "#DDE1E7"
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+LOGO = ASSETS / "siamesa_logo.svg"
+LOGO_NAVY = ASSETS / "siamesa_logo_navy.svg"
+ICON = ASSETS / "siamesa_icon.svg"
+
+PAGE_TITLE = "Siamesa – Verificación de firmas"
+DISCLAIMER = (
+    "Este prototipo es una herramienta de apoyo para el análisis pericial. "
+    "Su resultado no reemplaza el dictamen de un perito calígrafo."
+)
+
+# CSS mínimo: solo lo que el tema no cubre (eyebrow, título numerado de tarjeta, pie).
+# Se usan clases propias y el contenedor con borde (`st.container(border=True)`), no
+# selectores de clases internas de Streamlit.
+_CSS = f"""
+<style>
+.siamesa-header {{ display:flex; align-items:center; gap:12px; background:{NAVY};
+  border-radius:16px; padding:14px 22px; margin-bottom:8px; }}
+.siamesa-header img {{ height:40px; width:auto; }}
+.siamesa-header span {{ color:#FFFFFF; font-size:24px; font-weight:800; letter-spacing:-0.5px; }}
+.siamesa-eyebrow {{ font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:1px;
+  color:{ACCENT_TEXT}; margin:24px 0 4px; }}
+.siamesa-lead {{ font-size:18px; line-height:1.55; color:{INK_SECONDARY}; max-width:760px; }}
+.siamesa-step {{ display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700;
+  color:{NAVY}; margin-bottom:8px; }}
+.siamesa-step b {{ width:28px; height:28px; border-radius:14px; background:{NAVY}; color:#FFFFFF;
+  font-size:14px; display:inline-flex; align-items:center; justify-content:center; }}
+.siamesa-footer {{ border-top:1px solid {BORDER}; margin-top:32px; padding-top:16px;
+  font-size:14px; color:{INK_SECONDARY}; }}
+.siamesa-footer p {{ margin:0 0 6px; }}
+</style>
+"""
+
+
+def _data_uri(path: Path) -> str:
+    return "data:image/svg+xml;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def header_html() -> str:
+    return (
+        '<div class="siamesa-header">'
+        f'<img src="{_data_uri(LOGO_NAVY)}" alt="Logo Siamesa">'
+        "<span>Siamesa</span></div>"
+    )
+
+
+def footer_html() -> str:
+    return (
+        '<div class="siamesa-footer">'
+        f"<p>{DISCLAIMER}</p>"
+        "<p>Proyecto Final de Carrera · FaCENA – UNNE</p>"
+        "<p>Carmen Daniela Correa · Orientador: Lic. Ariel Esteban Romero Garcia</p>"
+        "</div>"
+    )
+
+
+def setup_page():
+    """Configuración común de cada página: título, ícono, logo y CSS."""
+    st.set_page_config(page_title=PAGE_TITLE, page_icon=str(ICON))
+    st.logo(str(LOGO), icon_image=str(ICON))
+    st.markdown(_CSS, unsafe_allow_html=True)
+
+
+def render_header():
+    st.markdown(header_html(), unsafe_allow_html=True)
+
+
+def render_hero(eyebrow: str, title: str, lead: str):
+    st.markdown(f'<div class="siamesa-eyebrow">{eyebrow}</div>', unsafe_allow_html=True)
+    st.title(title)
+    st.markdown(f'<p class="siamesa-lead">{lead}</p>', unsafe_allow_html=True)
+
+
+def step_title(number: int, text: str):
+    st.markdown(f'<div class="siamesa-step"><b>{int(number)}</b>{text}</div>', unsafe_allow_html=True)
+
+
+def render_footer():
+    st.markdown(footer_html(), unsafe_allow_html=True)

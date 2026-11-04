@@ -1,0 +1,49 @@
+# Visual identity "Siamesa" (colors, typography, logo)
+
+## Objective
+Apply the chosen design (option 4 "Siamesa" + web mockup "Inicio / Verificar") to the
+Streamlit frontend: palette, typography and the Siamesa logo. Behavior stays unchanged.
+
+## Source
+`PFC/Experimentos/Propuestas de logo – Verificación de firmas con IA.html` (bundled page,
+unpacked in the session scratchpad). Chosen: "Opción 4 · Similitud (Siamesa)".
+
+## Design tokens
+- Navy (header, headings, text): `#12233F`; hover `#0B1629`.
+- Page background `#F5F6F8`; cards `#FFFFFF`, border `#DDE1E7`, dropzone border `#B8C0CC`, subtle bg `#FAFBFC`.
+- Secondary text `#4A5568`.
+- Accent (primary buttons, similarity bar): `#0E8C7F`; accent text on light `#0B7468`;
+  accent on navy `#3FD1BE`; success tint background `#E3F5F2`.
+- Fonts: Manrope 500-800 (body/headings), IBM Plex Mono 400/500 (eyebrow labels, metadata).
+- Radius: cards 16px, controls 10-12px.
+- Logo: two overlapping circles (stroke = currentColor) with the lens-shaped intersection
+  filled with the accent and a check mark inside. viewBox "10 30 180 140".
+  Lens path `M100 55.1 A50 50 0 0 1 100 144.9 A50 50 0 0 1 100 55.1 Z`, circles at
+  (78,100) and (122,100) r=50, check `M88 101 L97 111 L113 89`.
+
+## Scope
+- In: Streamlit theme, logo asset and placement, page header/hero texts, footer with
+  disclaimer and authorship, chart palette harmonized with the identity.
+- Out: new pages (the mockup nav "Métricas" / "Acerca del proyecto" is not implemented),
+  backend changes, verdict logic.
+
+## TDD
+Mode: on (session/project configuration, Strict TDD). Runner: stdlib `unittest`
+from `Frontend/` (`python -m unittest discover -s tests`). Baseline: 51 tests OK.
+
+## Tasks
+- [x] V1 Theme + logo + typography + header/footer + chart palette. Route: delegated writer
+      (writer trigger: config, assets, home, verification, charts, tests = 2+ non-trivial files).
+
+## Delivery
+Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
+
+## Evidence V1
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 59, FAILED (errors=10): missing
+  assets/SVGs, `.streamlit/config.toml` and `components.branding`.
+- GREEN: same command -> Ran 61 tests, OK (51 baseline + 10 new in `tests/test_branding.py`).
+- Theme options verified (context7 + installed Streamlit 1.49 config template): primaryColor,
+  backgroundColor, secondaryBackgroundColor, textColor, linkColor, borderColor, baseRadius, font,
+  headingFont, codeFont, `[theme.sidebar]`, `[[theme.fontFaces]]`, `server.enableStaticServing`.
+- Manrope served locally (`static/fonts/`); IBM Plex Mono via Google Fonts URL with monospace fallback.
+- Commit: `feat(frontend): identidad visual Siamesa (paleta, tipografía y logo)` (see `git log`).

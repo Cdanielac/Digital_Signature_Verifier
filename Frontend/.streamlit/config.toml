@@ -1,0 +1,31 @@
+# Tema "Siamesa". Streamlit lee este archivo desde el directorio donde se ejecuta
+# `streamlit run home.py`, por eso debe lanzarse desde Frontend/.
+[server]
+# Sirve Frontend/static/ en /app/static/ (fuentes locales: la demo funciona sin internet).
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#0E8C7F"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#12233F"
+linkColor = "#0B7468"
+borderColor = "#DDE1E7"
+baseRadius = "12px"
+font = "Manrope, sans-serif"
+headingFont = "Manrope, sans-serif"
+# IBM Plex Mono no está incluida localmente: se pide a Google Fonts y, sin internet,
+# cae a la monoespaciada del sistema.
+codeFont = "'IBM Plex Mono':https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap, monospace"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F6F8"
+
+# Manrope variable (latin, cubre el español), pesos 500-800.
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/Manrope-latin.woff2"
+style = "normal"
+weight = "200 800"

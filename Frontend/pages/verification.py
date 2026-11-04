@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
+from components.branding import render_footer, render_header, render_hero, setup_page, step_title
 from components.api_client import FALLBACK_THRESHOLD, get_reference_scores, verify
 from components.charts import (
     distribution_chart,
@@ -26,7 +27,14 @@ from components.decision import (
 from components.history import history_entry
 from components.overlay import LEYENDA, build_overlay
 
-st.title("Verificación de Firmas")
+setup_page()
+render_header()
+render_hero(
+    "PROTOTIPO · RED NEURONAL SIAMESA",
+    "Verificá si dos firmas pertenecen a la misma persona",
+    "Cargá una firma de referencia y la firma que querés verificar. El modelo compara "
+    "ambas imágenes y calcula qué tan parecidas son.",
+)
 
 
 @st.cache_data(show_spinner=False)
@@ -55,8 +63,13 @@ except Exception:
 umbral_defecto = float(ref["threshold_default"]) if ref is not None else FALLBACK_THRESHOLD
 
 with tab_verificacion:
-    file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
-    file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
+    col_up1, col_up2 = st.columns(2)
+    with col_up1.container(border=True):
+        step_title(1, "Firma de referencia")
+        file1 = st.file_uploader("Subir firma 1", type=["jpg", "jpeg", "png"])
+    with col_up2.container(border=True):
+        step_title(2, "Firma a verificar")
+        file2 = st.file_uploader("Subir firma 2", type=["jpg", "jpeg", "png"])
 
     # Zona de duda: veredicto de tres vías (genuina / dudosa / falsificada). Se recalcula
     # localmente desde la referencia del Exp 8; sin ella se vuelve al veredicto binario.
@@ -110,7 +123,7 @@ with tab_verificacion:
             ),
         )
 
-    if file1 and file2 and st.button("Verificar"):
+    if file1 and file2 and st.button("Verificar firmas", type="primary"):
         result = verify(file1, file2, st.session_state.token, threshold, tolerancia)
 
         if "similitud" not in result:
@@ -222,3 +235,5 @@ with tab_historial:
         st.button("Borrar historial", on_click=st.session_state.history.clear)
     else:
         st.info("Todavía no hay verificaciones en esta sesión.")
+
+render_footer()

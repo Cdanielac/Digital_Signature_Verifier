@@ -7,9 +7,9 @@ El dominio de los ejes sale de los datos de referencia (redondeado hacia afuera 
 de 0.05) ampliado para contener umbral y resultado.
 
 Decisiones de diseño (guía dataviz):
-- Una entidad, un color: "genuina" = azul y "falsificación hábil" = naranja en ambos
-  gráficos (primeras dos ranuras categóricas de la paleta validada; par adyacente con
-  buena separación para daltonismo).
+- Una entidad, un color: "genuina" = verde azulado (acento Siamesa) y "falsificación
+  hábil" = naranja quemado en ambos gráficos; par con buena separación para daltonismo
+  (además la identidad va rotulada, no depende solo del color).
 - Marcas finas: curva de 2 px sobre un área translúcida; las dos clases se solapan, por
   eso el área es transparente en lugar de apilada.
 - Umbral y resultado en tinta neutra (gris medio legible en tema claro y oscuro), con
@@ -24,11 +24,11 @@ import altair as alt
 import numpy as np
 import pandas as pd
 
-# Paleta de referencia (ranuras 1 y 2, modo claro).
-COLOR_GENUINA = "#2a78d6"
-COLOR_FALSIFICADA = "#eb6834"
-# Tinta neutra para umbral/resultado/etiquetas: contraste ~4:1 sobre fondo claro y oscuro.
-COLOR_TINTA = "#7d7c78"
+# Paleta de la identidad Siamesa (acento y naranja quemado), sobre fondo claro.
+COLOR_GENUINA = "#0E8C7F"
+COLOR_FALSIFICADA = "#C2410C"
+# Tinta para umbral/resultado/etiquetas: gris azulado, contraste 7:1 sobre #F5F6F8.
+COLOR_TINTA = "#4A5568"
 # Zona de duda: ámbar translúcido; además va rotulada ("Zona de duda"), no depende del color.
 COLOR_DUDA = "#e0a800"
 NOMBRE_ZONA = "Zona de duda"
