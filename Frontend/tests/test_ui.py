@@ -94,7 +94,7 @@ class ScopedCssTest(unittest.TestCase):
         from components import branding
 
         for clave in ("auth_card", "session_header", "logout_btn", "login_required",
-                      "decision_card", "tolerancia_zona", "api_card", "card_"):
+                      "decision_card", "tolerancia_zona", "api_card", "card_", "history_clear", "history_go"):
             self.assertIn(f"st-key-{clave}", branding._CSS)
 
 

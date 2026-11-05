@@ -83,6 +83,9 @@ _CSS = f"""
 .st-key-tolerancia_zona label:has(input:checked) {{ border:2px solid {ACCENT}; background:{SUCCESS_TINT}; }}
 .st-key-tolerancia_zona label:has(input:checked) p {{ color:{ACCENT_TEXT}; }}
 .st-key-api_card [data-testid="stExpander"] {{ background:#FFFFFF; border-radius:16px; }}
+.st-key-history_clear button {{ background:#FFFFFF; border:1px solid {ERROR_TEXT}; min-height:44px; }}
+.st-key-history_clear button p {{ color:{ERROR_TEXT}; font-weight:700; }}
+.st-key-history_go button {{ min-height:48px; padding:0 24px; font-weight:700; }}
 .st-key-api_card summary {{ font-weight:700; min-height:28px; }}
 </style>
 """

@@ -204,5 +204,60 @@ class SystemMessagesTest(unittest.TestCase):
         self.assertTrue(any("El umbral cambió después de verificar" in n and "0,668" in n and "0,700" in n for n in notes))
 
 
+def _fila(nombre="a.png", veredicto="Genuina"):
+    return {
+        "Hora": "10:42:15", "Firma 1": nombre, "Firma 2": "b.png", "Similitud": 0.78,
+        "Distancia": 0.44, "Umbral": 0.668, "Tolerancia": "10 %", "Veredicto": veredicto,
+    }
+
+
+class HistoryTabTest(unittest.TestCase):
+    def _app_hist(self, filas):
+        at = AppTest.from_file(PAGE, default_timeout=30)
+        at.session_state["token"] = "t"
+        at.session_state["history"] = filas
+        return at
+
+    def test_empty_state_with_action_and_no_demo_button(self):
+        at = _run(self._app_hist([]))
+        html = _html(at)
+        self.assertIn("Todavía no hay verificaciones en esta sesión", html)
+        labels = [b.label for b in at.button]
+        self.assertIn("Ir a verificar", labels)
+        self.assertNotIn("Ver ejemplo con datos", labels)
+        self.assertNotIn("Borrar historial", labels)
+
+    def test_empty_state_action_goes_to_verification(self):
+        at = _run(self._app_hist([]))
+        with mock.patch("streamlit.switch_page") as switch,                 mock.patch("components.api_client.get_reference_scores", return_value=REF):
+            [b for b in at.button if b.label == "Ir a verificar"][0].click().run()
+        switch.assert_called_once_with("pages/verification.py")
+
+    def test_rows_pills_and_escaped_names(self):
+        filas = [_fila("<b>x</b>.png", "Dudosa"), _fila("ok.png", "Genuina")]
+        at = _run(self._app_hist(filas))
+        html = _html(at)
+        self.assertIn("1 coinciden", html)
+        self.assertIn("1 dudosas", html)
+        self.assertIn("0 no coinciden", html)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;.png", html)
+        self.assertNotIn("<b>x</b>", html)
+        self.assertEqual(len(at.dataframe), 0)
+
+    def test_newest_row_first(self):
+        # La lista guarda el orden de inserción; la tabla muestra la más reciente primero.
+        filas = [_fila("vieja.png"), _fila("nueva.png")]
+        html = _html(_run(self._app_hist(filas)))
+        self.assertLess(html.index("nueva.png"), html.index("vieja.png"))
+
+    def test_clear_history_button(self):
+        at = _run(self._app_hist([_fila()]))
+        self.assertIn("Borrar historial", [b.label for b in at.button])
+        with mock.patch("components.api_client.get_reference_scores", return_value=REF):
+            at.button(key="history_clear").click().run()
+        self.assertEqual(at.session_state["history"], [])
+        self.assertIn("Todavía no hay verificaciones en esta sesión", _html(at))
+
+
 if __name__ == "__main__":
     unittest.main()

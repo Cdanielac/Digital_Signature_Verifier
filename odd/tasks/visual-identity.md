@@ -83,7 +83,7 @@ branch and each task below is one slice. Push and PR remain user decisions.
       Route: delegated writer (writer trigger: branding, home, verification, tests).
 - [x] V5 Verification view: decision card, section cards, images grid, overlay card, API details, system messages.
       Route: delegated writer (writer trigger: verification page, charts/branding, tests).
-- [ ] V6 History view: count pills, HTML table with verdict badges, empty state, danger button.
+- [x] V6 History view: count pills, HTML table with verdict badges, empty state, danger button.
       Route: delegated writer (writer trigger: history, verification page, tests).
 
 ## Evidence V4
@@ -110,4 +110,15 @@ branch and each task below is one slice. Push and PR remain user decisions.
 - Distribution legend uses `len(genuine)`/`len(skilled)` from the reference; overlay legend colors come from
   `components/overlay.py` (the "coinciden" color is the multiply of both strokes, not the mock's #1F2937).
 - Not verified visually (no browser available): the CSS-only pill and card styling.
+
+## Evidence V6
+- Route: delegated writer (writer trigger: history module, verification page, branding, tests).
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 117, FAILED (failures=2, errors=4):
+  missing `history_counts`/`history_header_html`/`history_table_html`/`history_empty_html` and the page still on `st.dataframe`.
+- GREEN: same command -> Ran 129 tests, OK (118 + 11 new).
+- History: pills, escaped HTML table with verdict badges (Coinciden / Dudosa / No coinciden), decimal comma via
+  `format_es`, red outlined `history_clear` button, empty state with muted logo and "Ir a verificar"
+  (`st.switch_page("pages/verification.py")`; tabs cannot be switched programmatically, so the page reloads on the
+  first tab). "Ver ejemplo con datos" omitted.
+- Smoke: `streamlit run home.py --server.headless true --server.port 8765` -> HTTP 200, `/_stcore/health` ok; process stopped.
 

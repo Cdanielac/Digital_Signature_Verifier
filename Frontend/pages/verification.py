@@ -2,7 +2,6 @@ import base64
 import io
 from datetime import datetime
 
-import pandas as pd
 import streamlit as st
 from PIL import Image
 
@@ -32,7 +31,13 @@ from components.decision import (
     zone_share,
     zone_text,
 )
-from components.history import history_entry
+from components.history import (
+    history_counts,
+    history_empty_html,
+    history_entry,
+    history_header_html,
+    history_table_html,
+)
 from components.overlay import build_overlay
 from components.result_card import result_card_html
 from components.ui import (
@@ -301,13 +306,14 @@ with tab_verificacion:
 # Historial de la sesión (más reciente primero). Se pierde al cerrar la sesión.
 with tab_historial:
     if st.session_state.history:
-        st.dataframe(
-            pd.DataFrame(list(reversed(st.session_state.history))),
-            width="stretch",
-            hide_index=True,
-        )
-        st.button("Borrar historial", on_click=st.session_state.history.clear)
+        st.markdown(history_header_html(history_counts(st.session_state.history)), unsafe_allow_html=True)
+        st.markdown(history_table_html(list(reversed(st.session_state.history))), unsafe_allow_html=True)
+        st.button("Borrar historial", key="history_clear", on_click=st.session_state.history.clear)
     else:
-        st.info("Todavía no hay verificaciones en esta sesión.")
+        with st.container(border=True, key="card_historial_vacio", horizontal_alignment="center"):
+            st.markdown(history_empty_html(), unsafe_allow_html=True)
+            # Las pestañas no se cambian por código: recargar la página vuelve a "Verificación".
+            if st.button("Ir a verificar", type="primary", key="history_go"):
+                st.switch_page("pages/verification.py")
 
 render_footer()
