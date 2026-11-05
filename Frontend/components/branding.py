@@ -15,6 +15,18 @@ ACCENT_TEXT = "#0B7468"  # acento sobre fondo claro (contraste AA)
 ACCENT_ON_NAVY = "#3FD1BE"
 INK_SECONDARY = "#4A5568"
 BORDER = "#DDE1E7"
+SURFACE_MUTED = "#F5F6F8"
+INK_ON_NAVY = "#C9D2DE"  # texto secundario sobre la cabecera azul marino
+ERROR_TEXT = "#B3261E"
+ERROR_TINT = "#FDECEA"
+SUCCESS_TINT = "#E3F5F2"
+WARN_TEXT = "#8A5300"
+WARN_TINT = "#FFF4DB"
+WARN_BORDER = "#F3D9A4"
+INFO_TEXT = "#1E4E9C"
+INFO_TINT = "#EEF3FB"
+INFO_BORDER = "#C9D7EE"
+MONO = "font-family:'IBM Plex Mono', monospace;"
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 LOGO = ASSETS / "siamesa_logo.svg"
@@ -46,6 +58,20 @@ _CSS = f"""
 .siamesa-footer {{ border-top:1px solid {BORDER}; margin-top:32px; padding-top:16px;
   font-size:14px; color:{INK_SECONDARY}; }}
 .siamesa-footer p {{ margin:0 0 6px; }}
+.st-key-auth_card {{ background:#FFFFFF; border-radius:16px; padding:16px; }}
+.st-key-auth_card [data-testid="stButtonGroup"] button {{ min-height:44px; font-weight:700; }}
+.st-key-auth_primary button {{ min-height:50px; font-weight:700; }}
+.st-key-auth_secondary button {{ min-height:50px; font-weight:700; background:#FFFFFF;
+  border:1px solid {NAVY}; color:{NAVY}; }}
+.st-key-session_header {{ background:{NAVY}; border-radius:16px; padding:14px 22px; margin-bottom:8px; }}
+.st-key-session_header .siamesa-brand {{ display:flex; align-items:center; gap:12px; }}
+.st-key-session_header .siamesa-brand img {{ height:40px; width:auto; }}
+.st-key-session_header .siamesa-brand span {{ color:#FFFFFF; font-size:24px; font-weight:800;
+  letter-spacing:-0.5px; }}
+.st-key-session_header .siamesa-user {{ {MONO} font-size:14px; color:{INK_ON_NAVY}; }}
+.st-key-logout_btn button {{ background:transparent; border:1px solid {ACCENT_ON_NAVY}; min-height:40px; }}
+.st-key-logout_btn button p {{ color:#FFFFFF; font-weight:600; }}
+.st-key-login_required button {{ min-height:44px; font-weight:700; }}
 </style>
 """
 
@@ -81,6 +107,14 @@ def setup_page():
 
 def render_header():
     st.markdown(header_html(), unsafe_allow_html=True)
+
+
+def brand_html() -> str:
+    """Logo + nombre sin fondo propio, para la cabecera con sesión (que pone el fondo con CSS)."""
+    return (
+        '<div class="siamesa-brand">'
+        f'<img src="{_data_uri(LOGO_NAVY)}" alt="Logo Siamesa"><span>Siamesa</span></div>'
+    )
 
 
 def render_hero(eyebrow: str, title: str, lead: str):

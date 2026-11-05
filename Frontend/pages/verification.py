@@ -7,6 +7,7 @@ import streamlit as st
 from PIL import Image
 
 from components.branding import render_footer, render_header, render_hero, setup_page, step_title
+from components.session import is_authenticated, render_login_required, render_session_header
 from components.api_client import FALLBACK_THRESHOLD, get_reference_scores, verify
 from components.charts import (
     distribution_chart,
@@ -30,7 +31,10 @@ from components.result_card import result_card_html
 from components.upload_preview import file_name_html, preview_html
 
 setup_page()
-render_header()
+if is_authenticated():
+    render_session_header()
+else:
+    render_header()
 render_hero(
     "PROTOTIPO · RED NEURONAL SIAMESA",
     "Verificá si dos firmas pertenecen a la misma persona",
@@ -62,8 +66,9 @@ def _upload_card(number, title):
     return uploaded
 
 
-if "token" not in st.session_state or st.session_state.token is None:
-    st.error("⚠️ Debes iniciar sesión primero.")
+if not is_authenticated():
+    render_login_required()
+    render_footer()
     st.stop()
 
 # Último resultado y historial viven en session_state: el slider relanza el script y sin

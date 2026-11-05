@@ -64,3 +64,37 @@ Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
       RED: `python -m unittest tests.test_charts` -> ImportError density_curves. GREEN: Frontend 77 tests OK.
       Offline render (vl-convert) confirms areas now match their lines. Blank-in-browser cause not
       reproduced locally; the client-side density transform was the only part not drawn.
+
+## Web views (Claude Design canvas "Siamesa – Logo y vistas de la web")
+Source: artifact `fe792281-94ac-4714-a6e4-b91b05960df0`, boards Web-Ingreso, Web-Verificacion,
+Web-Historial and Web-Estados. Web-Inicio predates them and is superseded by Web-Verificacion.
+The verdict logic and the API contract stay unchanged; real data replaces every mock value.
+
+Out of scope: "Métricas" and "Acerca del proyecto" nav; the demo-only "Ver ejemplo con datos"
+button (would show fabricated verifications); hardcoded FAR/FRR tables and CV counts of the
+mockup (real reference data is used); the slider stays at 0-1 and the gauge keeps `score_domain`
+instead of the fixed 0,45-0,90 of the mockup.
+
+Delivery: running forecast ~700 authored lines, above the budget. Strategy ask-on-risk, chain
+strategy `feature-branch-chain` (user, 2026-11-05): `feature/visual-identity` is the feature
+branch and each task below is one slice. Push and PR remain user decisions.
+
+- [x] V4 Shared UI primitives, login/register view, session header with "Cerrar sesión", login-required card.
+      Route: delegated writer (writer trigger: branding, home, verification, tests).
+- [ ] V5 Verification view: decision card, section cards, images grid, overlay card, API details, system messages.
+      Route: delegated writer (writer trigger: verification page, charts/branding, tests).
+- [ ] V6 History view: count pills, HTML table with verdict badges, empty state, danger button.
+      Route: delegated writer (writer trigger: history, verification page, tests).
+
+## Evidence V4
+- Route: delegated writer (writer trigger: branding, home, session/ui modules, verification page, tests).
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 92, FAILED (failures=5, errors=10):
+  missing `components.ui`/`components.session`, home still on `st.tabs`, no session header.
+- GREEN: same command -> Ran 100 tests, OK (77 baseline + 23 new in `tests/test_ui.py` and `tests/test_session.py`).
+- Home: two columns, `st.segmented_control` (key `auth_mode`) as the Ingresar/Registrarse selector, tinted
+  banners. Register succeeds only when the API answers a dict with `email`; error dicts and
+  `requests.RequestException`/`ValueError` show "No se pudo crear la cuenta..." (copy not in the design).
+- Session header: `st.container(horizontal=True, key="session_header")` with the email escaped via
+  `html.escape` and `logout_btn`; logout clears the whole `st.session_state` and switches to `home.py`.
+- AppTest quirk: `ButtonGroup` single mode needs `set_value([x])` before every interaction.
+
