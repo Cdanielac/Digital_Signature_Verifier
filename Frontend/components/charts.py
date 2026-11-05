@@ -130,6 +130,34 @@ def _capas_zona(zone, dominio, y_etiqueta, y0=None, y1=None):
     return [banda, rotulo]
 
 
+def _bandwidth(values):
+    """Ancho de banda de Scott/Silverman (la misma regla que usa Vega)."""
+    n = len(values)
+    sd = float(np.std(values, ddof=1)) if n > 1 else 0.0
+    q1, q3 = np.percentile(values, [25, 75])
+    spread = min(sd, (q3 - q1) / 1.34) or sd or abs(float(values[0])) or 1.0
+    return 1.06 * spread * n ** -0.2
+
+
+def density_curves(genuine, skilled, domain, steps=200):
+    """Densidad gaussiana (KDE) de cada clase evaluada en `steps` puntos de `domain`.
+
+    Se calcula en Python para que el navegador solo dibuje: con transform_density de Vega
+    las curvas a veces quedaban en blanco al relanzar la página.
+    """
+    xs = np.linspace(float(domain[0]), float(domain[1]), steps)
+    filas = []
+    for nombre, valores in ((NOMBRE_GENUINA, genuine), (NOMBRE_FALSIFICADA, skilled)):
+        v = np.asarray(valores, dtype=float)
+        if v.size == 0:
+            raise ValueError("Se necesitan similitudes de ambas clases para la densidad")
+        h = _bandwidth(v)
+        z = (xs[:, None] - v[None, :]) / h
+        dens = np.exp(-0.5 * z**2).sum(axis=1) / (v.size * h * math.sqrt(2 * math.pi))
+        filas.append(pd.DataFrame({"Clase": nombre, "similitud": xs, "densidad": dens}))
+    return pd.concat(filas, ignore_index=True)
+
+
 def distribution_chart(genuine, skilled, threshold, result=None, height=280, zone=None):
     """Distribuciones de similitud (densidad) de genuinas vs falsificaciones hábiles.
 
@@ -138,10 +166,6 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
     sombrea la zona de duda (rotulada) y se omite la línea de umbral, que ya no decide.
     """
     dominio = list(score_domain(genuine, skilled, extra=(threshold, result)))
-    df = pd.DataFrame(
-        [{"Clase": NOMBRE_GENUINA, "similitud": float(s)} for s in genuine]
-        + [{"Clase": NOMBRE_FALSIFICADA, "similitud": float(s)} for s in skilled]
-    )
     x = alt.X("similitud:Q", title=TITULO_EJE, scale=alt.Scale(domain=dominio, nice=False))
     color = alt.Color(
         "Clase:N",
@@ -152,14 +176,10 @@ def distribution_chart(genuine, skilled, threshold, result=None, height=280, zon
         "densidad:Q",
         title="Densidad de pares",
         axis=alt.Axis(labels=False, ticks=False, grid=False),
+        # Sin apilar: cada área muestra solo su clase (apilada, la de arriba sumaba ambas).
+        stack=None,
     )
-    base = alt.Chart(df).transform_density(
-        "similitud",
-        groupby=["Clase"],
-        as_=["similitud", "densidad"],
-        extent=dominio,
-        steps=200,
-    )
+    base = alt.Chart(density_curves(genuine, skilled, dominio))
     area = base.mark_area(opacity=0.3).encode(x=x, y=y, color=color)
     linea = base.mark_line(strokeWidth=2).encode(
         x=x,

@@ -56,3 +56,11 @@ Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
 - GREEN: same command -> Ran 71 tests, OK (61 + 10 new; 6 AppTests rewritten to assert card content).
 - Cards: `st.container(border=True, key="upload_card_N")`, collapsed uploader label, PIL-decoded PNG
   preview (200px box, object-fit contain) as data URI; file name escaped with `html.escape`.
+
+## V3 Distribution chart fixes (user report: "el espacio del gráfico queda en blanco, carga la regla pero no la imagen")
+- [x] V3 Precompute KDE in Python (`density_curves`, Scott/Silverman bandwidth as in Vega) instead of
+      Vega `transform_density`; areas with `stack=None` (they were stacked: the genuine area showed
+      genuine + skilled). Route: inline (one module + its tests).
+      RED: `python -m unittest tests.test_charts` -> ImportError density_curves. GREEN: Frontend 77 tests OK.
+      Offline render (vl-convert) confirms areas now match their lines. Blank-in-browser cause not
+      reproduced locally; the client-side density transform was the only part not drawn.

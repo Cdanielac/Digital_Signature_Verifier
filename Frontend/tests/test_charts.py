@@ -2,8 +2,10 @@ import json
 import unittest
 
 import altair as alt
+import numpy as np
 
 from components.charts import (
+    density_curves,
     distribution_chart,
     error_rates,
     error_rates_text,
@@ -75,10 +77,19 @@ class DistributionChartTest(unittest.TestCase):
         self.assertGreaterEqual(len(self.spec["layer"]), 4)
 
     def test_density_by_class_with_spanish_labels(self):
-        self.assertIn('"density"', self.text)
         self.assertIn("Firmas genuinas", self.text)
         self.assertIn("Falsificaciones hábiles", self.text)
-        self.assertIn('"groupby": ["Clase"]', self.text.replace("\n", ""))
+
+    def test_density_precomputed_without_vega_transforms(self):
+        # La densidad se calcula en Python: el navegador solo dibuja (sin transform_density).
+        self.assertNotIn('"density"', self.text)
+        self.assertNotIn('"transform"', self.text)
+
+    def test_density_areas_are_not_stacked(self):
+        areas = [l for l in self.spec["layer"] if l["mark"]["type"] == "area"]
+        self.assertEqual(len(areas), 1)
+        self.assertIsNone(areas[0]["encoding"]["y"]["stack"])
+
 
     def test_threshold_and_result_marks(self):
         self.assertEqual(self.text.count('"type": "rule"'), 2)
@@ -143,6 +154,28 @@ class ErrorRatesTextTest(unittest.TestCase):
         self.assertIn("falsificaciones hábiles", text)
         self.assertIn("validación cruzada del Exp 8", text)
 
+class DensityCurvesTest(unittest.TestCase):
+    def test_one_curve_per_class_on_the_domain(self):
+        df = density_curves(GENUINE, SKILLED, (0.3, 1.0), steps=50)
+        self.assertEqual(sorted(df["Clase"].unique()), ["Falsificaciones hábiles", "Firmas genuinas"])
+        self.assertEqual(len(df), 100)
+        self.assertAlmostEqual(df["similitud"].min(), 0.3)
+        self.assertAlmostEqual(df["similitud"].max(), 1.0)
+        self.assertTrue((df["densidad"] >= 0).all())
+
+    def test_each_curve_integrates_to_about_one(self):
+        df = density_curves(GENUINE, SKILLED, (-1.0, 2.0), steps=2000)
+        for _, curva in df.groupby("Clase"):
+            area = np.trapezoid(curva["densidad"], curva["similitud"])
+            self.assertAlmostEqual(area, 1.0, places=2)
+
+    def test_constant_values_do_not_break(self):
+        df = density_curves([0.7, 0.7], [0.5], (0.0, 1.0), steps=20)
+        self.assertTrue(np.isfinite(df["densidad"]).all())
+
+    def test_empty_class_rejected(self):
+        with self.assertRaises(ValueError):
+            density_curves([], SKILLED, (0.0, 1.0))
 
 if __name__ == "__main__":
     unittest.main()
