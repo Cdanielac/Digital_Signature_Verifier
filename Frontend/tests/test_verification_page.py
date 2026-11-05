@@ -237,8 +237,8 @@ class HistoryTabTest(unittest.TestCase):
         filas = [_fila("<b>x</b>.png", "Dudosa"), _fila("ok.png", "Genuina")]
         at = _run(self._app_hist(filas))
         html = _html(at)
-        self.assertIn("1 coinciden", html)
-        self.assertIn("1 dudosas", html)
+        self.assertIn("1 coincide<", html)
+        self.assertIn("1 dudosa<", html)
         self.assertIn("0 no coinciden", html)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;.png", html)
         self.assertNotIn("<b>x</b>", html)

@@ -4,6 +4,11 @@
 # Sirve Frontend/static/ en /app/static/ (fuentes locales: la demo funciona sin internet).
 enableStaticServing = true
 
+[client]
+# Sin navegación lateral automática (las páginas se enlazan desde la interfaz) ni barra Deploy.
+showSidebarNavigation = false
+toolbarMode = "minimal"
+
 [theme]
 base = "light"
 primaryColor = "#0E8C7F"

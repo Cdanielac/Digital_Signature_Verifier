@@ -44,8 +44,13 @@ DISCLAIMER = (
 # selectores de clases internas de Streamlit.
 _CSS = f"""
 <style>
-.siamesa-header {{ display:flex; align-items:center; gap:12px; background:{NAVY};
-  border-radius:16px; padding:14px 22px; margin-bottom:8px; }}
+[data-testid="stHeader"] {{ display:none; }}
+[data-testid="stAppViewContainer"] {{ overflow-x:clip; }}
+[data-testid="stMainBlockContainer"] {{ max-width:1120px; padding:0 32px 64px; }}
+.siamesa-header, .st-key-session_header {{ box-sizing:border-box; width:100vw !important; max-width:100vw !important; min-height:76px;
+  position:relative; left:50%; margin:-1rem 0 8px -50vw; background:{NAVY}; border-radius:0;
+  padding:18px max(32px, calc(50vw - 528px)); align-items:center; }}
+.siamesa-header {{ display:flex; gap:12px; }}
 .siamesa-header img {{ height:40px; width:auto; }}
 .siamesa-header span {{ color:#FFFFFF; font-size:24px; font-weight:800; letter-spacing:-0.5px; }}
 .siamesa-eyebrow {{ font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:1px;
@@ -59,11 +64,25 @@ _CSS = f"""
   font-size:14px; color:{INK_SECONDARY}; }}
 .siamesa-footer p {{ margin:0 0 6px; }}
 .st-key-auth_card {{ background:#FFFFFF; border-radius:16px; padding:16px; }}
-.st-key-auth_card [data-testid="stButtonGroup"] button {{ min-height:44px; font-weight:700; }}
+.st-key-auth_card {{ margin-top:24px; }}
+.st-key-auth_card [data-testid="stElementContainer"]:has([data-testid="stButtonGroup"]),
+.st-key-auth_card [data-testid="stButtonGroup"] {{ width:100%; }}
+.st-key-auth_card [data-baseweb="input"] {{ background:#FFFFFF; border:1px solid #B8C0CC;
+  border-radius:10px; min-height:46px; }}
+.st-key-auth_card [data-baseweb="base-input"] {{ background:transparent; border-radius:10px; }}
+.st-key-auth_card [data-testid="stButtonGroup"] [role="radiogroup"] {{ display:grid; grid-template-columns:1fr 1fr; width:100%;
+  background:{SURFACE_MUTED}; border-radius:12px; padding:4px; gap:4px; }}
+.st-key-auth_card [data-testid="stButtonGroup"] button {{ width:auto; min-width:0; min-height:44px; border:none;
+  border-radius:9px; background:transparent; }}
+.st-key-auth_card [data-testid="stButtonGroup"] button p {{ font-weight:600; color:{INK_SECONDARY}; }}
+.st-key-auth_card [data-testid="stBaseButton-segmented_controlActive"] {{ background:#FFFFFF;
+  box-shadow:0 1px 2px rgba(18,35,63,0.12); }}
+.st-key-auth_card [data-testid="stBaseButton-segmented_controlActive"] p {{ font-weight:700; color:{NAVY}; }}
 .st-key-auth_primary button {{ min-height:50px; font-weight:700; }}
 .st-key-auth_secondary button {{ min-height:50px; font-weight:700; background:#FFFFFF;
   border:1px solid {NAVY}; color:{NAVY}; }}
-.st-key-session_header {{ background:{NAVY}; border-radius:16px; padding:14px 22px; margin-bottom:8px; }}
+.st-key-session_header > :nth-child(2) {{ margin-left:auto; flex:0 0 auto !important; width:auto !important; }}
+.st-key-session_header [data-testid="stMarkdownContainer"], .st-key-session_header p {{ margin:0; }}
 .st-key-session_header .siamesa-brand {{ display:flex; align-items:center; gap:12px; }}
 .st-key-session_header .siamesa-brand img {{ height:40px; width:auto; }}
 .st-key-session_header .siamesa-brand span {{ color:#FFFFFF; font-size:24px; font-weight:800;
@@ -74,15 +93,21 @@ _CSS = f"""
 .st-key-login_required button {{ min-height:44px; font-weight:700; }}
 [data-testid="stTabs"] button[role="tab"] {{ min-height:44px; padding:0 18px; }}
 [data-testid="stTabs"] button[role="tab"] p {{ font-size:16px; font-weight:600; }}
-.st-key-decision_card, [class*="st-key-card_"] {{ background:#FFFFFF; border-radius:16px; padding:12px; }}
-.st-key-tolerancia_zona [role="radiogroup"] {{ gap:8px; }}
-.st-key-tolerancia_zona label {{ min-width:64px; min-height:44px; padding:0 14px; justify-content:center;
+.st-key-decision_card, [class*="st-key-card_"] {{ background:#FFFFFF; border-radius:16px; padding:16px 20px; }}
+[data-testid="stMainBlockContainer"] .st-key-upload_card_1,
+[data-testid="stMainBlockContainer"] .st-key-upload_card_2 {{ padding-bottom:28px; }}
+[data-testid="stMainBlockContainer"] .st-key-decision_card,
+[data-testid="stMainBlockContainer"] [class*="st-key-card_"] {{ padding:20px 24px 28px; }}
+.st-key-tolerancia_zona [role="radiogroup"] {{ gap:8px; flex-wrap:nowrap; }}
+.st-key-tolerancia_zona label[data-baseweb="radio"] {{ margin:0; min-width:56px; min-height:44px; padding:0 12px; justify-content:center;
   border:1px solid #B8C0CC; border-radius:10px; background:#FFFFFF; }}
-.st-key-tolerancia_zona label > div:first-child {{ display:none; }}
-.st-key-tolerancia_zona label p {{ font-weight:700; }}
-.st-key-tolerancia_zona label:has(input:checked) {{ border:2px solid {ACCENT}; background:{SUCCESS_TINT}; }}
-.st-key-tolerancia_zona label:has(input:checked) p {{ color:{ACCENT_TEXT}; }}
+.st-key-tolerancia_zona label[data-baseweb="radio"] > div:first-child {{ display:none; }}
+.st-key-tolerancia_zona label[data-baseweb="radio"] p {{ font-weight:700; }}
+.st-key-tolerancia_zona label[data-baseweb="radio"]:has(input:checked) {{ border:2px solid {ACCENT}; background:{SUCCESS_TINT}; }}
+.st-key-tolerancia_zona label[data-baseweb="radio"]:has(input:checked) p {{ color:{ACCENT_TEXT}; }}
 .st-key-api_card [data-testid="stExpander"] {{ background:#FFFFFF; border-radius:16px; }}
+.st-key-verify_btn button {{ min-height:52px; padding:0 32px; border-radius:12px; }}
+.st-key-verify_btn button p {{ font-size:17px; font-weight:700; }}
 .st-key-history_clear button {{ background:#FFFFFF; border:1px solid {ERROR_TEXT}; min-height:44px; }}
 .st-key-history_clear button p {{ color:{ERROR_TEXT}; font-weight:700; }}
 .st-key-history_go button {{ min-height:48px; padding:0 24px; font-weight:700; }}
@@ -115,8 +140,9 @@ def footer_html() -> str:
 
 def setup_page():
     """Configuración común de cada página: título, ícono, logo y CSS."""
-    st.set_page_config(page_title=PAGE_TITLE, page_icon=str(ICON))
-    st.logo(str(LOGO), icon_image=str(ICON))
+    st.set_page_config(
+        page_title=PAGE_TITLE, page_icon=str(ICON), layout="wide", initial_sidebar_state="collapsed"
+    )
     st.markdown(_CSS, unsafe_allow_html=True)
 
 

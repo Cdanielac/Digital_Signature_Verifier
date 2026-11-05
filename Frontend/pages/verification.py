@@ -122,7 +122,7 @@ with tab_verificacion:
     tolerancia = TOLERANCIA_DEFECTO
     zona = None
     with st.container(border=True, key="decision_card"):
-        col_zona, col_ctl = st.columns(2, gap="large")
+        col_zona, col_ctl = st.columns([1, 1.2], gap="large")
         with col_zona:
             usar_zona = st.toggle("Zona de duda", value=True, key="zona_duda")
             st.markdown(
@@ -186,7 +186,7 @@ with tab_verificacion:
         )
 
     with st.container(horizontal=True, vertical_alignment="center"):
-        verificar = st.button("Verificar firmas", type="primary", disabled=not (file1 and file2))
+        verificar = st.button("Verificar firmas", type="primary", key="verify_btn", disabled=not (file1 and file2))
         st.caption("Formatos aceptados: PNG o JPG.")
 
     if verificar:

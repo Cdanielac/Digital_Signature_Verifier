@@ -16,7 +16,8 @@ def _home():
 
 
 def _html(at):
-    return " ".join(m.value for m in at.markdown)
+    # Markdown y elementos st.html (la cabecera de sesión usa st.html para que el email no se autoenlace).
+    return " ".join([m.value for m in at.markdown] + [h.proto.body for h in at.get("html")])
 
 
 def _registro(at):
@@ -131,6 +132,14 @@ class SessionHeaderTest(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertIn("daniela@unne.edu.ar", _html(at))
         self.assertIn("Cerrar sesión", [b.label for b in at.button])
+
+    def test_email_is_plain_text_not_a_link(self):
+        html = _html(self._run(self._page()))
+        self.assertIn("daniela@unne.edu.ar", html)
+        self.assertNotIn("mailto:", html)
+        self.assertNotRegex(html, r"<a[ >]")
+        # st.html no pasa por el Markdown de Streamlit, que autoenlaza los emails.
+        self.assertTrue(any("daniela@unne.edu.ar" in h.proto.body for h in self._run(self._page()).get("html")))
 
     def test_email_is_escaped(self):
         at = self._run(self._page('<img src=x onerror="a()">@x.com'))

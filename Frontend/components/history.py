@@ -84,9 +84,9 @@ def history_header_html(counts) -> str:
     """Título, subtítulo y pastillas de conteo por veredicto."""
     n_gen, n_dud, n_fal = (int(n) for n in counts)
     pills = (
-        _pill(f"{n_gen} coinciden", SUCCESS_TINT, ACCENT_TEXT)
-        + _pill(f"{n_dud} dudosas", WARN_TINT, WARN_TEXT)
-        + _pill(f"{n_fal} no coinciden", ERROR_TINT, ERROR_TEXT)
+        _pill(f"{n_gen} {'coincide' if n_gen == 1 else 'coinciden'}", SUCCESS_TINT, ACCENT_TEXT)
+        + _pill(f"{n_dud} {'dudosa' if n_dud == 1 else 'dudosas'}", WARN_TINT, WARN_TEXT)
+        + _pill(f"{n_fal} {'no coincide' if n_fal == 1 else 'no coinciden'}", ERROR_TINT, ERROR_TEXT)
     )
     return (
         '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;'

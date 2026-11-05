@@ -47,6 +47,10 @@ class ThemeConfigTest(unittest.TestCase):
         self.assertEqual(theme["backgroundColor"], "#F5F6F8")
         self.assertEqual(theme["textColor"], "#12233F")
 
+    def test_page_shell_hides_sidebar_nav_and_deploy_toolbar(self):
+        self.assertIs(self.config["client"]["showSidebarNavigation"], False)
+        self.assertEqual(self.config["client"]["toolbarMode"], "minimal")
+
     def test_font_files_exist_and_are_served(self):
         self.assertTrue(self.config["server"]["enableStaticServing"])
         faces = self.config["theme"]["fontFaces"]

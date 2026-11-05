@@ -37,6 +37,9 @@ from `Frontend/` (`python -m unittest discover -s tests`). Baseline: 51 tests OK
 - [x] V2 Compact upload cards with preview + result card matching the mockup. Route: delegated writer
       (writer trigger: verification page + branding/result module + tests).
 
+- [x] V7 Browser review fixes (shell, header, login inputs, decision card, pluralized pills, verify button).
+      Route: delegated writer (writer trigger: branding, config, tests).
+
 ## Delivery
 Strategy: ask-on-risk. Forecast under 400 authored lines (fonts/svg are assets).
 
@@ -121,4 +124,16 @@ branch and each task below is one slice. Push and PR remain user decisions.
   (`st.switch_page("pages/verification.py")`; tabs cannot be switched programmatically, so the page reloads on the
   first tab). "Ver ejemplo con datos" omitted.
 - Smoke: `streamlit run home.py --server.headless true --server.port 8765` -> HTTP 200, `/_stcore/health` ok; process stopped.
+
+## Evidence V7
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 132, FAILED (failures=4, errors=1): `[client]` config keys,
+  pill pluralization, email rendered as markdown (autolinked).
+- GREEN: same command -> Ran 132 tests, OK.
+- Fixes: `[client] showSidebarNavigation=false`, `toolbarMode="minimal"`; `layout="wide"` + 1120px content column; `st.logo`
+  removed (the header carries the logo); full-bleed navy band for both headers; email via `st.html` (no autolink);
+  login inputs 1px #B8C0CC / 46px / radius 10; segmented control as a 2-column grid; tolerance pill CSS no longer matches
+  the group label; verify button 52px/17px; cards with more bottom padding; singular/plural pills.
+- Browser (Edge via Playwright, fake API on 8799, app on 8771): history table shows "Veredicto" at 1280px without scroll;
+  login -> `/verification` -> "Cerrar sesión" -> `/` works with the sidebar hidden (0 sidebar nodes).
+- Not fixed: uploader still says "Drag and drop file here" / "Browse files" (no locale option in Streamlit 1.49).
 

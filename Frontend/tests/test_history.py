@@ -80,8 +80,18 @@ class HistoryViewTest(unittest.TestCase):
         self.assertIn("Verificaciones de esta sesión", html)
         self.assertIn("Más reciente primero. No se guardan imágenes, solo métricas. Se borra al cerrar la sesión.", html)
         self.assertIn("2 coinciden", html)
-        self.assertIn("1 dudosas", html)
-        self.assertIn("1 no coinciden", html)
+        self.assertIn("1 dudosa<", html)
+        self.assertIn("1 no coincide<", html)
+
+    def test_pills_pluralize(self):
+        uno = history_header_html((1, 1, 1))
+        self.assertIn("1 coincide<", uno)
+        self.assertIn("1 dudosa<", uno)
+        self.assertIn("1 no coincide<", uno)
+        varios = history_header_html((2, 0, 3))
+        self.assertIn("2 coinciden<", varios)
+        self.assertIn("0 dudosas<", varios)
+        self.assertIn("3 no coinciden<", varios)
 
     def test_table_columns_and_badges(self):
         html = history_table_html(ENTRADAS)
