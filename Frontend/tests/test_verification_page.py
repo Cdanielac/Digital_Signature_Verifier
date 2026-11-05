@@ -105,7 +105,103 @@ class VerificationPageTest(unittest.TestCase):
     def test_reference_failure_falls_back_to_binary(self):
         at = _run(_app(0.70), ref=None)
         self.assertIn("Las firmas coinciden", _card(at))  # 0.70 >= 0.668 en binario
-        self.assertTrue(any("no disponible" in c.value for c in at.caption))
+        notes = [m.value for m in at.markdown if 'role="note"' in m.value]
+        self.assertTrue(any("Zona de duda no disponible" in n for n in notes))
+
+
+def _html(at):
+    return " ".join(m.value for m in at.markdown)
+
+
+class DecisionCardTest(unittest.TestCase):
+    def test_zone_description_is_visible_not_a_tooltip(self):
+        at = _run(_app(0.70))
+        self.assertIn("se marcan como dudosas en lugar de forzar una respuesta", _html(at))
+        self.assertNotIn("dudosos", _html(at))
+        self.assertFalse(at.toggle(key="zona_duda").proto.help)
+
+    def test_tolerance_helper_visible_with_zone_on(self):
+        at = _run(_app(0.70))
+        self.assertIn("Menor tolerancia = zona de duda más ancha. Con la zona activa, el umbral no se usa.", _html(at))
+        self.assertEqual(at.radio(key="tolerancia_zona").label, "Tolerancia")
+        self.assertEqual(len(at.slider), 0)
+
+    def test_slider_helper_shows_real_default_with_zone_off(self):
+        at = _app(0.67)
+        at.run()
+        at = _run(at)
+        at.toggle(key="zona_duda").set_value(False)
+        at = _run(at)
+        self.assertIn("Por defecto 0,668 (punto EER del Exp 8). Más alto → más estricto; más bajo → más permisivo.", _html(at))
+        self.assertEqual(len(at.radio), 0)
+        self.assertFalse(at.slider[0].proto.help)
+
+
+class VerifyButtonTest(unittest.TestCase):
+    def test_button_always_visible_and_disabled_without_files(self):
+        at = _run(_app(0.70))
+        boton = [b for b in at.button if b.label == "Verificar firmas"]
+        self.assertEqual(len(boton), 1)
+        self.assertTrue(boton[0].proto.disabled)
+        self.assertEqual(boton[0].proto.type, "primary")
+        self.assertIn("Formatos aceptados: PNG o JPG.", [c.value for c in at.caption])
+
+    def test_button_visible_without_any_result(self):
+        at = AppTest.from_file(PAGE, default_timeout=30)
+        at.session_state["token"] = "t"
+        at = _run(at)
+        self.assertTrue(any(b.label == "Verificar firmas" for b in at.button))
+
+
+class SectionsTest(unittest.TestCase):
+    def test_section_cards_and_headings(self):
+        html = _html(_run(_app(0.70)))
+        for titulo in ("Posición del resultado", "Comparación con la validación cruzada",
+                       "Imágenes analizadas", "Superposición de las dos firmas"):
+            self.assertIn(titulo, html)
+
+    def test_distribution_legend_uses_real_counts(self):
+        html = _html(_run(_app(0.70)))
+        self.assertIn(f"Genuinas ({len(REF['genuine'])})", html)
+        self.assertIn(f"Falsificaciones hábiles ({len(REF['skilled_forgery'])})", html)
+        self.assertNotIn("1125", html.replace(str(len(REF["genuine"])), ""))
+
+    def test_image_grid_has_four_captions(self):
+        at = _run(_app(0.70))
+        captions = [i.proto.imgs[0].caption for i in at.get("imgs")]
+        self.assertEqual(
+            captions[:4],
+            ["Firma 1 — original", "Firma 1 — normalizada", "Firma 2 — original", "Firma 2 — normalizada"],
+        )
+
+    def test_overlay_legend_and_api_expander(self):
+        at = _run(_app(0.70))
+        html = _html(at)
+        for texto in ("Firma 1", "Firma 2", "Trazos que coinciden"):
+            self.assertIn(texto, html)
+        self.assertEqual([e.label for e in at.expander], ["Respuesta completa de la API"])
+
+
+class SystemMessagesTest(unittest.TestCase):
+    def test_api_error_card_escapes_detail(self):
+        at = AppTest.from_file(PAGE, default_timeout=30)
+        at.session_state["token"] = "t"
+        at.session_state["last_error"] = '<img src=x onerror="a()">'
+        html = _html(_run(at))
+        self.assertIn("No se pudo completar la verificación", html)
+        self.assertIn("Detalle: &lt;img src=x", html)
+        self.assertNotIn("<img src=x", html)
+
+    def test_threshold_change_note_shows_real_values(self):
+        at = _app(0.67)
+        at.run()
+        at = _run(at)
+        at.toggle(key="zona_duda").set_value(False)
+        at = _run(at)
+        at.slider[0].set_value(0.7)
+        at = _run(at)
+        notes = [m.value for m in at.markdown if 'role="note"' in m.value]
+        self.assertTrue(any("El umbral cambió después de verificar" in n and "0,668" in n and "0,700" in n for n in notes))
 
 
 if __name__ == "__main__":

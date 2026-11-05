@@ -6,6 +6,8 @@ constantes de `branding`. Las funciones son puras (sin Streamlit) para poder tes
 
 import html
 
+from components.charts import COLOR_FALSIFICADA, COLOR_GENUINA
+from components.overlay import COLOR_COINCIDENCIA, COLOR_FIRMA_1, COLOR_FIRMA_2, hex_color
 from components.branding import (
     ACCENT_TEXT,
     BORDER,
@@ -145,3 +147,54 @@ def steps_html():
         for n, (title, text) in enumerate(_STEPS, start=1)
     )
     return f'<ol style="margin:24px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:18px">{items}</ol>'
+
+
+def section_title_html(text):
+    """Título de sección de una tarjeta blanca (texto estático)."""
+    return (
+        f'<div role="heading" aria-level="2" style="font-size:20px;font-weight:700;color:{NAVY};'
+        f'margin:0 0 8px">{html.escape(text)}</div>'
+    )
+
+
+def _swatch(color, label, fill=False):
+    """Muestra de color de una leyenda: cuadrado con relleno translúcido o barra sólida."""
+    if fill:
+        box = f'width:14px;height:14px;border-radius:3px;background:{color}59;border:2px solid {color}'
+    else:
+        box = f'width:22px;height:6px;border-radius:3px;background:{color}'
+    return (
+        f'<span style="display:inline-flex;align-items:center;gap:8px"><span style="{box}"></span>'
+        f'{html.escape(label)}</span>'
+    )
+
+
+def distribution_header_html(n_genuine, n_skilled):
+    """Título del gráfico de distribución con su leyenda; los conteos son los reales de la referencia."""
+    leyenda = (
+        _swatch(COLOR_GENUINA, f"Genuinas ({int(n_genuine)})", fill=True)
+        + _swatch(COLOR_FALSIFICADA, f"Falsificaciones hábiles ({int(n_skilled)})", fill=True)
+    )
+    return (
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">'
+        f'{section_title_html("Comparación con la validación cruzada")}'
+        f'<div style="display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:{INK_SECONDARY}">{leyenda}</div>'
+        '</div>'
+    )
+
+
+def overlay_text_html():
+    """Texto de la tarjeta de superposición: título, explicación y leyenda con los colores reales."""
+    items = "".join(
+        f'<li>{_swatch(hex_color(color), label)}</li>'
+        for color, label in (
+            (COLOR_FIRMA_1, "Firma 1"), (COLOR_FIRMA_2, "Firma 2"), (COLOR_COINCIDENCIA, "Trazos que coinciden"),
+        )
+    )
+    return (
+        f'{section_title_html("Superposición de las dos firmas")}'
+        f'<p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:{INK_SECONDARY}">'
+        'Ambas firmas normalizadas, una encima de la otra, para ver dónde coinciden los trazos.</p>'
+        '<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px">'
+        f'{items}</ul>'
+    )

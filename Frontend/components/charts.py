@@ -158,19 +158,20 @@ def density_curves(genuine, skilled, domain, steps=200):
     return pd.concat(filas, ignore_index=True)
 
 
-def distribution_chart(genuine, skilled, threshold, result=None, height=280, zone=None):
+def distribution_chart(genuine, skilled, threshold, result=None, height=280, zone=None, legend=True):
     """Distribuciones de similitud (densidad) de genuinas vs falsificaciones hábiles.
 
     Marca el umbral elegido (línea discontinua) y, si se indica, el resultado actual
     (línea continua). El eje X toma su dominio de los datos. Con `zone` = (lo, hi) se
     sombrea la zona de duda (rotulada) y se omite la línea de umbral, que ya no decide.
+    Con `legend=False` se omite la leyenda del gráfico (la página la dibuja en HTML).
     """
     dominio = list(score_domain(genuine, skilled, extra=(threshold, result)))
     x = alt.X("similitud:Q", title=TITULO_EJE, scale=alt.Scale(domain=dominio, nice=False))
     color = alt.Color(
         "Clase:N",
         scale=_escala_colores(),
-        legend=alt.Legend(title=None, orient="top"),
+        legend=alt.Legend(title=None, orient="top") if legend else None,
     )
     y = alt.Y(
         "densidad:Q",

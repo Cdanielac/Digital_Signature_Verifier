@@ -204,3 +204,9 @@ class ZoneChartsTest(unittest.TestCase):
         spec = json.dumps(distribution_chart(GENUINE, SKILLED, 0.668, result=0.7).to_dict())
         self.assertNotIn("Zona de duda", spec)
         self.assertIn("Umbral 0,668", spec)
+
+    def test_distribution_legend_can_be_hidden(self):
+        con = json.dumps(distribution_chart(GENUINE, SKILLED, 0.668).to_dict())
+        sin = json.dumps(distribution_chart(GENUINE, SKILLED, 0.668, legend=False).to_dict())
+        self.assertIn('"legend": {"orient": "top"', con)
+        self.assertNotIn('"orient": "top"', sin)

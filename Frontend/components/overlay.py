@@ -11,6 +11,15 @@ from PIL import Image
 COLOR_FIRMA_1 = (42, 120, 214)   # azul
 COLOR_FIRMA_2 = (235, 104, 52)   # naranja
 
+# Color donde coinciden dos trazos plenos: el producto de ambos colores (mezcla multiplicativa).
+COLOR_COINCIDENCIA = tuple(round(a * b / 255) for a, b in zip(COLOR_FIRMA_1, COLOR_FIRMA_2))
+
+
+def hex_color(rgb) -> str:
+    """'#RRGGBB' de una tupla RGB (para las leyendas HTML, que usan los colores reales)."""
+    return "#{:02X}{:02X}{:02X}".format(*rgb)
+
+
 LEYENDA = (
     "Azul: firma 1 · Naranja: firma 2 · Oscuro: zonas donde ambos trazos coinciden. "
     "Fondo blanco."

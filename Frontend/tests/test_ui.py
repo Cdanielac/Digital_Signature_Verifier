@@ -67,5 +67,36 @@ class StepsTest(unittest.TestCase):
         self.assertIn("<ol", html)
 
 
+class SectionHelpersTest(unittest.TestCase):
+    def test_section_title(self):
+        self.assertIn("Posición del resultado", ui.section_title_html("Posición del resultado"))
+
+    def test_distribution_header_uses_given_counts(self):
+        html = ui.distribution_header_html(7, 3)
+        self.assertIn("Genuinas (7)", html)
+        self.assertIn("Falsificaciones hábiles (3)", html)
+        self.assertIn("Comparación con la validación cruzada", html)
+        self.assertNotIn("1125", html)
+
+    def test_overlay_text_uses_real_overlay_colors(self):
+        from components import overlay
+
+        html = ui.overlay_text_html()
+        self.assertIn(overlay.hex_color(overlay.COLOR_FIRMA_1), html)
+        self.assertIn(overlay.hex_color(overlay.COLOR_FIRMA_2), html)
+        self.assertIn(overlay.hex_color(overlay.COLOR_COINCIDENCIA), html)
+        for texto in ("Firma 1", "Firma 2", "Trazos que coinciden", "Superposición de las dos firmas"):
+            self.assertIn(texto, html)
+
+
+class ScopedCssTest(unittest.TestCase):
+    def test_css_targets_the_keys_used_by_the_pages(self):
+        from components import branding
+
+        for clave in ("auth_card", "session_header", "logout_btn", "login_required",
+                      "decision_card", "tolerancia_zona", "api_card", "card_"):
+            self.assertIn(f"st-key-{clave}", branding._CSS)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -72,6 +72,18 @@ _CSS = f"""
 .st-key-logout_btn button {{ background:transparent; border:1px solid {ACCENT_ON_NAVY}; min-height:40px; }}
 .st-key-logout_btn button p {{ color:#FFFFFF; font-weight:600; }}
 .st-key-login_required button {{ min-height:44px; font-weight:700; }}
+[data-testid="stTabs"] button[role="tab"] {{ min-height:44px; padding:0 18px; }}
+[data-testid="stTabs"] button[role="tab"] p {{ font-size:16px; font-weight:600; }}
+.st-key-decision_card, [class*="st-key-card_"] {{ background:#FFFFFF; border-radius:16px; padding:12px; }}
+.st-key-tolerancia_zona [role="radiogroup"] {{ gap:8px; }}
+.st-key-tolerancia_zona label {{ min-width:64px; min-height:44px; padding:0 14px; justify-content:center;
+  border:1px solid #B8C0CC; border-radius:10px; background:#FFFFFF; }}
+.st-key-tolerancia_zona label > div:first-child {{ display:none; }}
+.st-key-tolerancia_zona label p {{ font-weight:700; }}
+.st-key-tolerancia_zona label:has(input:checked) {{ border:2px solid {ACCENT}; background:{SUCCESS_TINT}; }}
+.st-key-tolerancia_zona label:has(input:checked) p {{ color:{ACCENT_TEXT}; }}
+.st-key-api_card [data-testid="stExpander"] {{ background:#FFFFFF; border-radius:16px; }}
+.st-key-api_card summary {{ font-weight:700; min-height:28px; }}
 </style>
 """
 

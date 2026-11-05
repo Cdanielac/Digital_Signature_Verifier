@@ -81,7 +81,7 @@ branch and each task below is one slice. Push and PR remain user decisions.
 
 - [x] V4 Shared UI primitives, login/register view, session header with "Cerrar sesión", login-required card.
       Route: delegated writer (writer trigger: branding, home, verification, tests).
-- [ ] V5 Verification view: decision card, section cards, images grid, overlay card, API details, system messages.
+- [x] V5 Verification view: decision card, section cards, images grid, overlay card, API details, system messages.
       Route: delegated writer (writer trigger: verification page, charts/branding, tests).
 - [ ] V6 History view: count pills, HTML table with verdict badges, empty state, danger button.
       Route: delegated writer (writer trigger: history, verification page, tests).
@@ -97,4 +97,17 @@ branch and each task below is one slice. Push and PR remain user decisions.
 - Session header: `st.container(horizontal=True, key="session_header")` with the email escaped via
   `html.escape` and `logout_btn`; logout clears the whole `st.session_state` and switches to `home.py`.
 - AppTest quirk: `ButtonGroup` single mode needs `set_value([x])` before every interaction.
+
+## Evidence V5
+- Route: delegated writer (writer trigger: verification page, charts/branding/ui, tests).
+- RED: `python -m unittest discover -s tests` (Frontend) -> Ran 117, FAILED (failures=11, errors=6):
+  missing `ui.section_title_html`/`distribution_header_html`/`overlay_text_html`, `overlay.hex_color`,
+  `distribution_chart(legend=)`, and the new page behavior.
+- GREEN: same command -> Ran 118 tests, OK (100 + 18 new; 1 test rewritten: zone-unavailable caption -> amber note).
+- Decision card with visible helper copy (no `help` tooltips), keys kept (`zona_duda`, `tolerancia_zona`);
+  tolerance radio restyled as pills via CSS scoped to `.st-key-tolerancia_zona`; "Verificar firmas" always
+  shown and disabled until both files load; API errors persist as `last_error` and render an escaped card.
+- Distribution legend uses `len(genuine)`/`len(skilled)` from the reference; overlay legend colors come from
+  `components/overlay.py` (the "coinciden" color is the multiply of both strokes, not the mock's #1F2937).
+- Not verified visually (no browser available): the CSS-only pill and card styling.
 

@@ -53,5 +53,19 @@ class OverlayTest(unittest.TestCase):
         self.assertGreater(r2, b2)  # naranja
 
 
+class LegendColorsTest(unittest.TestCase):
+    def test_hex_color(self):
+        from components.overlay import hex_color
+
+        self.assertEqual(hex_color((42, 120, 214)), "#2A78D6")
+
+    def test_coincidence_color_is_the_overlay_of_both_full_strokes(self):
+        from components.overlay import COLOR_COINCIDENCIA
+
+        full = synthetic((0, 0, 60, 40))
+        px = build_overlay(full, full).getpixel((5, 5))
+        self.assertEqual(COLOR_COINCIDENCIA, px)
+
+
 if __name__ == "__main__":
     unittest.main()
