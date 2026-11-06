@@ -43,6 +43,8 @@ SCALE_LIMITS = (0.5, 2.0)
 COARSE_ANGLES = range(-45, 46, 3)
 SEARCH_FACTOR = 2         # la búsqueda del ángulo se hace a media resolución (más rápido)
 BLUR_RADIUS = 2           # difumina los trazos para que la búsqueda tolere diferencias finas
+INK_LEVEL = 0.1           # tinta mínima de un píxel para contar como trazo al medir el recuadro
+CANVAS_MARGIN = 8         # margen (px) cuando el lienzo de la superposición tiene que agrandarse
 
 
 @dataclass(frozen=True)
@@ -83,12 +85,11 @@ def _similarity(ref: np.ndarray, otra: np.ndarray) -> float:
     return float((ref * otra).sum()) / norma if norma else 0.0
 
 
-def align_signature(reference: Image.Image, moving: Image.Image):
-    """Gira, escala y desplaza `moving` para que sus trazos queden sobre los de `reference`.
+def _estimate(reference: Image.Image, moving: Image.Image):
+    """Pose de ambas firmas y corrección (ángulo, escala) para llevar `moving` sobre `reference`.
 
     El centro y la escala salen de los momentos de la tinta; el ángulo, de buscar el giro que
-    maximiza el solapamiento de los trazos difuminados. Devuelve (imagen alineada, Alignment).
-    Si alguna imagen no tiene tinta suficiente, devuelve `moving` redimensionada y sin alinear.
+    maximiza el solapamiento de los trazos difuminados. Devuelve None si falta tinta.
     """
     size = reference.size
     gris_ref = reference.convert("L")
@@ -98,7 +99,7 @@ def align_signature(reference: Image.Image, moving: Image.Image):
 
     pose_ref, pose_mov = _pose(_tinta(gris_ref, size)), _pose(_tinta(gris_mov, size))
     if pose_ref is None or pose_mov is None:
-        return gris_mov, Alignment(aligned=False)
+        return gris_ref, gris_mov, None
 
     (c_ref, disp_ref, eje_ref), (c_mov, disp_mov, eje_mov) = pose_ref, pose_mov
     scale = min(max(math.sqrt(disp_ref / disp_mov), SCALE_LIMITS[0]), SCALE_LIMITS[1])
@@ -118,11 +119,59 @@ def align_signature(reference: Image.Image, moving: Image.Image):
     diferencia = (eje_mov - eje_ref + 90) % 180 - 90
     semillas = set(COARSE_ANGLES) | {round(diferencia), -round(diferencia)}
     mejor = max(semillas, key=puntaje)
-    fino = [mejor + paso * 0.5 for paso in range(-5, 6)]
-    angle = max(fino, key=puntaje)
+    angle = max((mejor + paso * 0.5 for paso in range(-5, 6)), key=puntaje)
+    return gris_ref, gris_mov, (c_ref, c_mov, float(angle), float(scale))
 
-    alineada = _warp(gris_mov, angle, scale, c_mov, c_ref, size)
-    return alineada, Alignment(aligned=True, angle=float(angle), scale=float(scale))
+
+def align_signature(reference: Image.Image, moving: Image.Image):
+    """Gira, escala y desplaza `moving` sobre `reference`, en un lienzo del tamaño de `reference`.
+
+    Lo que cae fuera de ese lienzo se pierde; para la superposición usar `aligned_pair`.
+    Devuelve (imagen alineada, Alignment). Sin tinta suficiente, `moving` redimensionada y sin alinear.
+    """
+    gris_ref, gris_mov, pose = _estimate(reference, moving)
+    if pose is None:
+        return gris_mov, Alignment(aligned=False)
+    c_ref, c_mov, angle, scale = pose
+    alineada = _warp(gris_mov, angle, scale, c_mov, c_ref, gris_ref.size)
+    return alineada, Alignment(aligned=True, angle=angle, scale=scale)
+
+
+def _forward(punto, angle, scale, origen, destino):
+    """Dónde cae `punto` de la firma 2 después de girarla y escalarla (inversa de `_warp`)."""
+    rad = math.radians(angle)
+    dx, dy = punto[0] - origen[0], punto[1] - origen[1]
+    return (destino[0] + scale * (math.cos(rad) * dx + math.sin(rad) * dy),
+            destino[1] + scale * (-math.sin(rad) * dx + math.cos(rad) * dy))
+
+
+def aligned_pair(reference: Image.Image, moving: Image.Image):
+    """Ambas firmas sobre un lienzo común que se agranda lo necesario para no recortar ningún trazo.
+
+    La referencia queda entera y sin escalar; la firma 2 se gira, escala y desplaza sobre ella.
+    Devuelve (referencia, firma 2 alineada, Alignment); sin tinta suficiente, ambas sin alinear.
+    """
+    gris_ref, gris_mov, pose = _estimate(reference, moving)
+    if pose is None:
+        return gris_ref, gris_mov, Alignment(aligned=False)
+    c_ref, c_mov, angle, scale = pose
+    w, h = gris_ref.size
+
+    # Esquinas del recuadro de la tinta de la firma 2, ya transformadas: marcan cuánto agrandar.
+    ys, xs = np.nonzero(_tinta(gris_mov, gris_mov.size) > INK_LEVEL)
+    esquinas = [_forward((x, y), angle, scale, c_mov, c_ref)
+                for x in (xs.min(), xs.max() + 1) for y in (ys.min(), ys.max() + 1)]
+    x0 = min(0, math.floor(min(x for x, _ in esquinas)) - CANVAS_MARGIN)
+    y0 = min(0, math.floor(min(y for _, y in esquinas)) - CANVAS_MARGIN)
+    x1 = max(w, math.ceil(max(x for x, _ in esquinas)) + CANVAS_MARGIN)
+    y1 = max(h, math.ceil(max(y for _, y in esquinas)) + CANVAS_MARGIN)
+    lienzo = (x1 - x0, y1 - y0)
+
+    ref_lienzo = Image.new("L", lienzo, 255)
+    ref_lienzo.paste(gris_ref, (-x0, -y0))
+    destino = (c_ref[0] - x0, c_ref[1] - y0)
+    mov_lienzo = _warp(gris_mov, angle, scale, c_mov, destino, lienzo)
+    return ref_lienzo, mov_lienzo, Alignment(aligned=True, angle=angle, scale=scale)
 
 
 def build_overlay(img1: Image.Image, img2: Image.Image,

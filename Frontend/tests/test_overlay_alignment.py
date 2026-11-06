@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw
 
-from components.overlay import align_signature
+from components.overlay import align_signature, aligned_pair
 
 W, H = 300, 200
 
@@ -102,6 +102,57 @@ class AlignSignatureTest(unittest.TestCase):
         self.assertEqual(aligned.size, self.reference.size)
         aligned, info = align_signature(blank, self.reference)
         self.assertFalse(info.aligned)
+
+
+def _ink_mass(img):
+    return float((1.0 - np.asarray(img.convert("L"), dtype=np.float32) / 255.0).sum())
+
+
+def _signature_with_long_tail():
+    """Otra firma: mismo cuerpo y una cola larga que, alineada, sale del lienzo de la referencia."""
+    img = Image.new("L", (W + 260, H), 255)
+    img.paste(_signature(), (0, 0))
+    ImageDraw.Draw(img).line([(270, 150), (W + 250, 110)], fill=0, width=5)
+    return _fit_like_backend(img)
+
+
+class AlignedPairTest(unittest.TestCase):
+    """La superposición se dibuja en un lienzo común que contiene las dos firmas completas."""
+
+    def setUp(self):
+        self.reference = _fit_like_backend(_signature())
+
+    def test_no_ink_of_the_aligned_signature_is_cut(self):
+        moving = _signature_with_long_tail()
+        ref_canvas, mov_canvas, info = aligned_pair(self.reference, moving)
+        self.assertTrue(info.aligned)
+        # Al escalar, el área de tinta crece con el cuadrado de la escala.
+        esperada = _ink_mass(moving) * info.scale ** 2
+        # Premisa: en el lienzo de la referencia este caso sí pierde parte de la cola.
+        recortada, _ = align_signature(self.reference, moving)
+        self.assertLess(_ink_mass(recortada) / esperada, 0.97)
+        self.assertAlmostEqual(_ink_mass(mov_canvas) / esperada, 1, delta=0.03)
+
+    def test_reference_is_kept_whole_and_unscaled(self):
+        ref_canvas, mov_canvas, _ = aligned_pair(self.reference, _signature_with_long_tail())
+        self.assertEqual(ref_canvas.size, mov_canvas.size)
+        self.assertGreater(ref_canvas.width, self.reference.width)
+        self.assertAlmostEqual(_ink_mass(ref_canvas), _ink_mass(self.reference), delta=1)
+
+    def test_canvas_does_not_grow_when_everything_fits(self):
+        ref_canvas, mov_canvas, _ = aligned_pair(self.reference, self.reference.copy())
+        self.assertLessEqual(ref_canvas.width, self.reference.width + 2 * 8)
+        self.assertLessEqual(ref_canvas.height, self.reference.height + 2 * 8)
+
+    def test_strokes_still_overlap_on_the_common_canvas(self):
+        ref_canvas, mov_canvas, _ = aligned_pair(self.reference, _rotated(_signature(), 20))
+        self.assertGreater(_dilated_iou(ref_canvas, mov_canvas), 0.6)
+
+    def test_blank_image_returns_both_without_alignment(self):
+        blank = Image.new("L", (W, H), 255)
+        ref_canvas, mov_canvas, info = aligned_pair(self.reference, blank)
+        self.assertFalse(info.aligned)
+        self.assertEqual(ref_canvas.size, mov_canvas.size)
 
 
 if __name__ == "__main__":

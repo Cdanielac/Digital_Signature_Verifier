@@ -154,3 +154,16 @@ branch and each task below is one slice. Push and PR remain user decisions.
       width-bound, scale ~0.98) and was replaced by a direct 70 % scale test; the code was unchanged.
       Browser (Edge, fake API returning signature 2 rotated 15°): card reports "se giró 15,0° en sentido
       horario y se escaló ×0,98", strokes overlap. Not yet checked with real photos.
+- [x] V8.1 Overlay no longer cuts strokes (user report 2026-11-06: "está recortando demás", persona26
+      genuina_02 vs genuina_03 / falsa_03). Route: inline (same module and tests).
+      Root cause: V8 warped signature 2 into the fixed 300x200 canvas of signature 1, so strokes that
+      ended outside it after rotation/scale were lost (genuina_03 is scaled x1.32 and rotated 11.5°).
+      Fix: `aligned_pair` draws both on a common canvas grown to contain the transformed ink bounding
+      box of signature 2 (8 px margin only on overflowing sides); the page uses it.
+      RED: new `AlignedPairTest` -> ImportError aligned_pair. The first ink test had a 10 % tolerance that
+      would not catch the real 6 % loss; tightened to 3 % with a premise check that the fixed canvas
+      loses ink in that case. GREEN: Frontend `python -m unittest discover -s tests` OK.
+      Persona26 (local photos, not committed): canvas 345x210 (falsa_03) and 413x346 (genuina_03), no
+      strokes cut. Observed, not changed: the backend normalizer keeps two isolated noise specks in
+      genuina_03 (contours > MIN_CONTOUR_AREA=10), which enlarge its bounding box, leave wide white
+      margins in the normalized image fed to the model, and grow the overlay canvas.

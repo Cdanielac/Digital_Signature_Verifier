@@ -38,7 +38,7 @@ from components.history import (
     history_header_html,
     history_table_html,
 )
-from components.overlay import align_signature, build_overlay
+from components.overlay import aligned_pair, build_overlay
 from components.result_card import result_card_html
 from components.ui import (
     distribution_header_html,
@@ -297,9 +297,10 @@ with tab_verificacion:
             norm1 = Image.open(io.BytesIO(base64.b64decode(result["imagen_normalizada_1"])))
             norm2 = Image.open(io.BytesIO(base64.b64decode(result["imagen_normalizada_2"])))
             # Alineación solo para el gráfico: corrige giro, escala y posición de la firma 2.
-            norm2_alineada, alineacion = align_signature(norm1, norm2)
+            # El lienzo se agranda si hace falta: ningún trazo de las dos firmas queda recortado.
+            lienzo1, lienzo2, alineacion = aligned_pair(norm1, norm2)
             col_texto.markdown(overlay_text_html(alineacion), unsafe_allow_html=True)
-            col_imagen.image(build_overlay(norm1, norm2_alineada))
+            col_imagen.image(build_overlay(lienzo1, lienzo2))
 
         with st.container(key="api_card"):
             with st.expander("Respuesta completa de la API"):
