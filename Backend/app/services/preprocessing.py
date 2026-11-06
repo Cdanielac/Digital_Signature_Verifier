@@ -10,9 +10,11 @@ lleguen al modelo en el mismo formato que el dataset de entrenamiento.
 (sombras o degradados de fotos de celular), que de otro modo Otsu confunde con tinta.
 En imágenes bien iluminadas, como las del dataset, la corrección casi no altera el resultado.
 
-Validado con los 5 modelos de fold del Exp 8 sobre las fotos crudas (mismos pares):
-AUC 0.869 frente a 0.871 con las imágenes normalizadas originales; umbral EER en
-similitud 0.673.
+Validado con los 5 modelos de fold del Exp 8, fuera de fold y con los mismos 2400 pares
+de `Model/build_reference_scores.py` (2026-11-06): sobre las fotos crudas, AUC 0.837
+(0.787 solo con falsificaciones hábiles) frente a 0.847 (0.799) con las imágenes
+normalizadas originales; umbral EER en similitud 0.663. Un filtro de manchas relativo al
+área de tinta no mejoró estas cifras, por eso se mantiene el filtro del notebook.
 """
 import cv2
 import numpy as np
