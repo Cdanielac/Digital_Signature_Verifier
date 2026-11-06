@@ -89,6 +89,35 @@ class SectionHelpersTest(unittest.TestCase):
             self.assertIn(texto, html)
 
 
+class OverlayAlignmentTextTest(unittest.TestCase):
+    def test_describes_the_applied_correction(self):
+        from components.overlay import Alignment
+
+        html = ui.overlay_text_html(Alignment(aligned=True, angle=-20.0, scale=1.2))
+        self.assertIn("20,0° en sentido horario", html)
+        self.assertIn("×1,20", html)
+        self.assertIn("el modelo compara las imágenes sin alinear", html)
+
+    def test_counterclockwise_correction(self):
+        from components.overlay import Alignment
+
+        html = ui.overlay_text_html(Alignment(aligned=True, angle=7.5, scale=1.0))
+        self.assertIn("7,5° en sentido antihorario", html)
+
+    def test_negligible_rotation_is_not_described_as_a_turn(self):
+        from components.overlay import Alignment
+
+        html = ui.overlay_text_html(Alignment(aligned=True, angle=0.0, scale=1.05))
+        self.assertIn("no necesitó giro", html)
+        self.assertNotIn("sentido", html)
+
+    def test_reports_when_alignment_was_not_possible(self):
+        from components.overlay import Alignment
+
+        html = ui.overlay_text_html(Alignment(aligned=False))
+        self.assertIn("se muestran sin alinear", html)
+
+
 class ScopedCssTest(unittest.TestCase):
     def test_css_targets_the_keys_used_by_the_pages(self):
         from components import branding

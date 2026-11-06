@@ -137,3 +137,20 @@ branch and each task below is one slice. Push and PR remain user decisions.
   login -> `/verification` -> "Cerrar sesión" -> `/` works with the sidebar hidden (0 sidebar nodes).
 - Not fixed: uploader still says "Drag and drop file here" / "Browse files" (no locale option in Streamlit 1.49).
 
+
+## V8 Overlay alignment (user request 2026-11-06: photos taken at different angles do not overlap)
+- [x] V8 Align signature 2 to signature 1 (rotation, scale, translation) before the overlay. Route: inline
+      (one module, its tests, a one-line page wiring and the card text; no writer trigger).
+      Root cause: the backend normalizer already centers each signature on its bounding box, so centering
+      alone does not help; a rotated signature also gets a larger bounding box and is scaled down.
+      Approach: `components/overlay.py::align_signature` with numpy + PIL only (no OpenCV in the frontend).
+      Centroid and scale from ink moments; angle by maximizing the overlap of blurred strokes over
+      -45..45° (3° steps, plus the principal-axis estimate) refined to 0.5°, at half resolution.
+      Display only: the model still compares the unaligned images (changing the normalizer would
+      invalidate the Exp 8 metrics). The card states the applied angle and scale and says so.
+      RED: `python -m unittest tests.test_overlay_alignment` -> ImportError align_signature; overlay text
+      and page tests failed (failures=1, errors=3). GREEN: Frontend `python -m unittest discover -s tests`
+      -> Ran 143 tests, OK. One test premise was wrong (a wide synthetic signature rotated 20° stays
+      width-bound, scale ~0.98) and was replaced by a direct 70 % scale test; the code was unchanged.
+      Browser (Edge, fake API returning signature 2 rotated 15°): card reports "se giró 15,0° en sentido
+      horario y se escaló ×0,98", strokes overlap. Not yet checked with real photos.

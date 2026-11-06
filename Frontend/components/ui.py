@@ -6,7 +6,7 @@ constantes de `branding`. Las funciones son puras (sin Streamlit) para poder tes
 
 import html
 
-from components.charts import COLOR_FALSIFICADA, COLOR_GENUINA
+from components.charts import COLOR_FALSIFICADA, COLOR_GENUINA, format_es
 from components.overlay import COLOR_COINCIDENCIA, COLOR_FIRMA_1, COLOR_FIRMA_2, hex_color
 from components.branding import (
     ACCENT_TEXT,
@@ -183,8 +183,27 @@ def distribution_header_html(n_genuine, n_skilled):
     )
 
 
-def overlay_text_html():
-    """Texto de la tarjeta de superposición: título, explicación y leyenda con los colores reales."""
+MIN_ANGLE_SHOWN = 0.25  # por debajo se redondea a 0,0° y no se describe como giro
+
+
+def _alignment_text(alignment):
+    """Explica la corrección aplicada a la firma 2 (solo visual; el modelo no la usa)."""
+    if alignment is None:
+        return ""
+    if not alignment.aligned:
+        return ("No se pudieron alinear (una de las firmas no tiene trazo suficiente): "
+                "se muestran sin alinear.")
+    if abs(alignment.angle) < MIN_ANGLE_SHOWN:
+        giro = "no necesitó giro"
+    else:
+        sentido = "horario" if alignment.angle < 0 else "antihorario"
+        giro = f"se giró {format_es(abs(alignment.angle), 1)}° en sentido {sentido}"
+    return (f"Para compararlas, la firma 2 {giro} y se escaló ×{format_es(alignment.scale, 2)} "
+            "hasta quedar sobre la firma 1. Es solo visual: el modelo compara las imágenes sin alinear.")
+
+
+def overlay_text_html(alignment=None):
+    """Texto de la tarjeta de superposición: título, explicación, alineación y leyenda con los colores reales."""
     items = "".join(
         f'<li>{_swatch(hex_color(color), label)}</li>'
         for color, label in (
@@ -195,6 +214,8 @@ def overlay_text_html():
         f'{section_title_html("Superposición de las dos firmas")}'
         f'<p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:{INK_SECONDARY}">'
         'Ambas firmas normalizadas, una encima de la otra, para ver dónde coinciden los trazos.</p>'
-        '<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px">'
+        + (f'<p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:{INK_SECONDARY}">'
+           f'{_alignment_text(alignment)}</p>' if alignment is not None else '')
+        +         '<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px">'
         f'{items}</ul>'
     )

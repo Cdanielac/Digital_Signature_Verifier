@@ -179,6 +179,8 @@ class SectionsTest(unittest.TestCase):
         html = _html(at)
         for texto in ("Firma 1", "Firma 2", "Trazos que coinciden"):
             self.assertIn(texto, html)
+        # Las imágenes de prueba están en blanco: no hay trazo para alinear.
+        self.assertIn("se muestran sin alinear", html)
         self.assertEqual([e.label for e in at.expander], ["Respuesta completa de la API"])
 
 
