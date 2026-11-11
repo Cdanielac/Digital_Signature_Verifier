@@ -44,7 +44,7 @@ no CUDA device. Push is a user decision.
       transforms/optimizer without changing `train_and_eval_resnet` behavior (delegated writer)
 - [x] S3 `sensitivity.py` runner (CLI, JSON + console summary) + `Model/SENSITIVITY_PROTOCOL.md` (delegated writer)
 - [x] S4 Smoke run on CPU with a tiny synthetic dataset, 1 epoch (verifies wiring, not results)
-- [ ] S5 User runs on GPU PC; record results; draft thesis paragraph
+- [x] S5 User runs on GPU PC; record results; draft thesis paragraph
 
 ## Acceptance criteria
 - Full Model test suite green; Exp 8 path byte-identical in behavior.
@@ -61,4 +61,14 @@ Strategy: ask-on-risk. Forecast ~400-500 authored lines (single PR acceptable; a
   `git diff feature/final-exp8 -- main.py Model/src/train.py` empty: Exp 8 untouched (training code duplicated in `train_inner.py`).
 - S4 CPU smoke run, 25 synthetic signers, 2 epochs, fold 1: JSON with config/folds/pooled; ~4 min.
 - Note: `.gitignore` already ignores `*.json`, so results JSON is not committed; user sends it.
-- Next: S5 on GPU PC: `python sensitivity.py --firmas-base <firmas_normalizadas>`.
+- S5 run by user on GPU PC (cuda, torch 2.11.0+cu126, commit 2da2ac8, 25 signers, test folds match Exp 8).
+  Results file kept outside the repo: `PFC/Experimentos/8/sensitivity_exp8.json`.
+  - AUC val-selected 0.846 +/- 0.010; test-selected (same run) 0.856 +/- 0.014.
+  - Bias AUC 0.010 +/- 0.011 per fold [0.002, 0.008, 0.030, 0.000, 0.012] -> verdict negligible (<= 0.02).
+    Fold 3 alone exceeds 0.02 (val picked epoch 2).
+  - EER val-selected 0.235 vs 0.232: bias 0.003.
+  - Val epochs 8,7,2,5,7 (median 7, matches train_final's 7 epochs).
+  - Val threshold (similarity) 0.674 +/- 0.049 (range 0.586-0.725) vs production 0.668;
+    on test at that threshold: FRR 0.31 +/- 0.07, FAR all 0.20 +/- 0.07, FAR skilled 0.28 +/- 0.11.
+  - Caveat: val curves (4 signers) are noisy and lower than test (0.75-0.83), so selection is near arbitrary.
+- Thesis paragraph and table drafted in conversation (user pastes into Word).
