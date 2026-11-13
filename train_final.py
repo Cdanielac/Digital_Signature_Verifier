@@ -8,7 +8,10 @@ Práctica estándar post-CV: el CV valida la metodología, el modelo final se en
 el 100% de los datos para máxima capacidad de generalización en producción.
 
 Hiperparámetros: idénticos a Exp6 (Tier 1 anti-overfit).
-Epochs fijos: 7 (mediana del epoch del pico en Exp6: folds picaron en 3, 3, 4, 5, 6).
+Epochs fijos: 7. No es la mediana de los picos de Exp6 (los folds picaron en 6, 5, 4, 3 y 3;
+mediana 4): coincide con el corte más temprano del early stopping (epoch 7, folds 4 y 5).
+El chequeo de sensibilidad posterior (rama feature/sensitivity-inner-val), que elige la época con
+validación interna, obtuvo 8, 7, 2, 5 y 7 (mediana 7), lo que respalda el valor a posteriori.
 Threshold de producción: media de los EER thresholds del CV de Exp6 = -0.6640
   → en distancia: 0.6640
   → en similitud (1 - dist/2): 0.668
