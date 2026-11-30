@@ -290,3 +290,6 @@ experiments/
 
 # Plantillas biométricas de la cohorte S-norm: nunca se versionan
 Backend/app/reference/cohort_embeddings.npy
+
+# Excepción: pesos de producción del backend (Exp 8), necesarios para desplegar la app
+!Backend/app/weights/siamese_resnet_final.pth
