@@ -8,7 +8,11 @@ from Model.src.train import train_and_eval_resnet
 from Model.src.generar_pares import generar_pares_para_fold
 from Model.src.folds import fold_splits
 
-FIRMAS_BASE_DEFAULT = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
+# Override with the FIRMAS_BASE env var or --firmas-base.
+FIRMAS_BASE_DEFAULT = os.environ.get(
+    "FIRMAS_BASE",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "Model", "firmas_normalizadas"),
+)
 N_FOLDS = 5
 MODELS_DIR_DEFAULT = "Model/models"  # ubicación de Exp 8; Exp 9 usa Model/models/exp9
 EPOCHS = 15  # max — early stopping (paciencia=4) corta antes si no hay mejora

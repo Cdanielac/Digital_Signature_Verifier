@@ -36,7 +36,11 @@ from Model.src.transforms import PadToSquare
 from Model.src.folds import listar_personas
 
 
-FIRMAS_BASE_DEFAULT = r"C:\Tesis_Correa\firmas_normalizadas\firmas_normalizadas"
+# Override with the FIRMAS_BASE env var or --firmas-base.
+FIRMAS_BASE_DEFAULT = os.environ.get(
+    "FIRMAS_BASE",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "Model", "firmas_normalizadas"),
+)
 EPOCHS = 7
 BATCH_SIZE = 16
 OUTPUT_PATH_DEFAULT = "Model/models/siamese_resnet_final.pth"
