@@ -392,8 +392,6 @@ y es lo que permite que el 9a supere al Exp 8 con un único umbral.
    optimista.
 2. El modelo final del 9a se entrenó sin conservar el log de entrenamiento, por lo que
    no hay evidencia de su curva de aprendizaje ni del epoch elegido.
-3. Para usarlo en producción se requiere distribuir la cohorte (plantillas biométricas
-   de las 250 firmas), que no se versiona.
 
 **Bug de nombres de folds (corregido).** Los folds del Exp 8 se armaron con carpetas
 `persona1 … persona25`, ordenadas alfabéticamente (`persona1, persona10, …, persona2`).
